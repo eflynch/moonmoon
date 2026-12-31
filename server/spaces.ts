@@ -1,5 +1,6 @@
 import type { PublicSpace, PublicSpaceSummary, SaveSpaceRequest, Space, SpaceSummary, Tile } from '../src/shared/spaces';
 import { usernameSlug } from '../src/shared/usernames';
+import { audioUrl } from '../src/shared/audio';
 import { imageKeysIn, publicImageUrls } from './images';
 import { publicLinks, publicLinkTargets } from './public-links';
 import { emailFromSlug } from './usernames';
@@ -124,7 +125,13 @@ export async function getPublicSpace(db: D1Database, slug: string): Promise<Publ
   return {
     ...toPublicSummary(row),
     backdrop: publicImageUrls(row.backdrop, openPath(slug)),
-    tiles: tiles.map((t) => ({ ...t, body: publicLinks(t.body, targets) })),
+    tiles: tiles.map((t) => ({
+      ...t,
+      body: publicLinks(t.body, targets),
+      ...(t.songs && {
+        songs: t.songs.map((s) => ({ ...s, url: s.url.replace(/^\/api\//, `${openPath(slug)}/`) })),
+      }),
+    })),
   };
 }
 
@@ -132,4 +139,10 @@ export async function getPublicSpace(db: D1Database, slug: string): Promise<Publ
 export async function isPublicImage(db: D1Database, slug: string, key: string): Promise<boolean> {
   const row = await getPublicRow(db, slug);
   return !!row && imageKeysIn(`${row.photo} ${row.backdrop} ${row.tiles}`).has(key);
+}
+
+/** Whether a song is on a public space, and so may be played by anyone. */
+export async function isPublicSong(db: D1Database, slug: string, key: string): Promise<boolean> {
+  const row = await getPublicRow(db, slug);
+  return !!row && (JSON.parse(row.tiles) as Tile[]).some((t) => t.songs?.some((s) => s.url === audioUrl(key)));
 }

@@ -1,5 +1,7 @@
 // Shared between the browser app and the Pages Functions API.
 
+import { audioKey } from './audio';
+
 export const COLOR_KEYS = ['background', 'tile', 'text', 'link', 'bar', 'highlight'] as const;
 
 /**
@@ -12,14 +14,24 @@ export type SpaceColors = Record<typeof COLOR_KEYS[number], string>;
 export const TILE_WIDTHS = [2, 3, 4, 6] as const;
 export type TileWidth = typeof TILE_WIDTHS[number];
 
+export interface Song {
+  /** An uploaded MP3. */
+  url: string;
+  title: string;
+}
+
 export interface Tile {
   id: string;
-  /** profile: photo and mood. friends: other housemates' spaces. text: whatever `body` says. */
-  kind: 'profile' | 'friends' | 'text';
+  /** profile: photo and mood. friends: other housemates' spaces. image: one picture. music: songs to play. text: whatever `body` says. */
+  kind: 'profile' | 'friends' | 'image' | 'music' | 'text';
   width: TileWidth;
   title: string;
   /** Markdown; only for text tiles. */
   body: string;
+  /** Only for image tiles. */
+  image?: string;
+  /** In playing order; only for music tiles. */
+  songs?: Song[];
 }
 
 /** What the public site gets. Never add the owner's email here. */
@@ -53,6 +65,8 @@ export const MAX_SPACE_NAME_LENGTH = 60;
 export const MAX_MOOD_LENGTH = 140;
 export const MAX_TILE_TITLE_LENGTH = 80;
 export const MAX_TILES = 30;
+export const MAX_SONGS = 20;
+export const MAX_SONG_TITLE_LENGTH = 100;
 /** For all of a space's tiles together. */
 export const MAX_SPACE_BODY_LENGTH = 50_000;
 
@@ -66,14 +80,38 @@ const isColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f
 const isImage = (v: unknown): v is string =>
   v === '' || (typeof v === 'string' && /^\/api\/images\/[0-9a-f-]{36}\.(?:jpg|png|gif|webp)$/.test(v));
 
+const TILE_KINDS: Tile['kind'][] = ['profile', 'friends', 'image', 'music', 'text'];
+
 function validateTile(input: unknown): Tile | string {
-  const { id, kind, width, title, body } = (input ?? {}) as Record<string, unknown>;
+  const { id, kind, width, title, body, image, songs } = (input ?? {}) as Record<string, unknown>;
   if (typeof id !== 'string' || !/^[\w-]{1,40}$/.test(id)) return 'A tile has a bad id';
-  if (kind !== 'profile' && kind !== 'friends' && kind !== 'text') return 'A tile has an unknown kind';
+  if (!TILE_KINDS.includes(kind as Tile['kind'])) return 'A tile has an unknown kind';
   if (!TILE_WIDTHS.includes(width as TileWidth)) return 'A tile has an unknown width';
   if (typeof title !== 'string' || typeof body !== 'string') return 'A tile is missing its text';
   if (title.length > MAX_TILE_TITLE_LENGTH) return 'A tile’s title is too long';
-  return { id, kind, width: width as TileWidth, title: title.trim(), body: kind === 'text' ? body : '' };
+  const tile: Tile = {
+    id,
+    kind: kind as Tile['kind'],
+    width: width as TileWidth,
+    title: title.trim(),
+    body: kind === 'text' ? body : '',
+  };
+  if (kind === 'music') {
+    if (!Array.isArray(songs)) return 'Expected a list of songs';
+    if (songs.length > MAX_SONGS) return `A tile can have at most ${MAX_SONGS} songs`;
+    const cleanSongs: Song[] = [];
+    for (const song of songs) {
+      const { url, title } = (song ?? {}) as Record<string, unknown>;
+      if (typeof url !== 'string' || !audioKey(url)) return 'Songs must be uploaded here';
+      if (typeof title !== 'string' || !title.trim()) return 'Every song needs a title';
+      if (title.length > MAX_SONG_TITLE_LENGTH) return 'A song’s title is too long';
+      cleanSongs.push({ url, title: title.trim() });
+    }
+    return { ...tile, songs: cleanSongs };
+  }
+  if (kind !== 'image') return tile;
+  if (!isImage(image)) return 'Pictures must be uploaded here';
+  return { ...tile, image };
 }
 
 /** Returns the cleaned-up request, or what's wrong with it. */

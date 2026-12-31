@@ -113,10 +113,16 @@ export const api = {
   listImages: () => request<ImageInfo[]>('/api/images'),
   deleteImage: (key: string) =>
     request<{ ok: true }>(`/api/images/${encodeURIComponent(key)}`, { method: 'DELETE' }),
-  uploadImage: (file: File) =>
+  uploadImage: (file: Blob) =>
     request<UploadedImage>('/api/images', {
       method: 'POST',
       headers: { 'content-type': file.type },
+      body: file,
+    }),
+  uploadSong: (file: Blob) =>
+    request<{ url: string }>('/api/audio', {
+      method: 'POST',
+      headers: { 'content-type': 'audio/mpeg' },
       body: file,
     }),
   /** The page's history is kept, so it can be restored. */

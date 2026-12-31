@@ -2,6 +2,7 @@ import { validateSpace, type Tile } from './spaces';
 
 const colors = { background: '#e5e5e5', tile: '#ffffff', text: '#000000', link: '#003399', bar: '#6699cc', highlight: '#ff6600' };
 const tile: Tile = { id: 'a', kind: 'text', width: 2, title: 'Hi', body: 'hello' };
+const song = `/api/audio/${'a'.repeat(36)}.mp3`;
 const ok = {
   name: ' Alex ',
   mood: 'howling',
@@ -17,6 +18,20 @@ describe('validateSpace', () => {
     expect(validateSpace({ ...ok, email: 'x', colors: { ...colors, extra: 1 } })).toEqual({ ...ok, name: 'Alex' });
   });
 
+  it('keeps pictures on image tiles only', () => {
+    const image = ok.photo;
+    const result = validateSpace({ ...ok, tiles: [{ ...tile, image }, { ...tile, id: 'b', kind: 'image', image }] });
+    expect(result).toMatchObject({ tiles: [tile, { id: 'b', body: '', image }] });
+    expect(result).not.toHaveProperty('tiles.0.image');
+  });
+
+  it('keeps songs in order with their titles', () => {
+    const songs = [{ url: song, title: ' Howl ' }, { url: song, title: 'Again' }];
+    expect(validateSpace({ ...ok, tiles: [{ ...tile, kind: 'music', songs }] })).toMatchObject({
+      tiles: [{ songs: [{ url: song, title: 'Howl' }, { url: song, title: 'Again' }] }],
+    });
+  });
+
   it.each([
     ['no name', { name: '  ' }],
     ['a colour that could smuggle in CSS', { colors: { ...colors, link: 'url(//x)' } }],
@@ -27,6 +42,10 @@ describe('validateSpace', () => {
     ['an empty tile', { tiles: [null] }],
     ['an unknown width', { tiles: [{ ...tile, width: 5 }] }],
     ['an unknown kind', { tiles: [{ ...tile, kind: 'html' }] }],
+    ['a tile picture from another site', { tiles: [{ ...tile, kind: 'image', image: 'https://a.b/c.png' }] }],
+    ['a song from another site', { tiles: [{ ...tile, kind: 'music', songs: [{ url: 'https://a.b/c.mp3', title: 'x' }] }] }],
+    ['a song with no title', { tiles: [{ ...tile, kind: 'music', songs: [{ url: song, title: ' ' }] }] }],
+    ['a music tile with no list of songs', { tiles: [{ ...tile, kind: 'music' }] }],
     ['repeated ids', { tiles: [tile, tile] }],
     ['too much text across tiles', { tiles: ['a', 'b'].map((id) => ({ ...tile, id, body: 'x'.repeat(30_000) })) }],
     ['an unclear public setting', { isPublic: 'false' }],

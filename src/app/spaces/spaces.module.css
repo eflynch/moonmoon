@@ -28,6 +28,8 @@
 }
 .tile {
   grid-column: span var(--span, 6);
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   background: var(--space-tile);
   border: 1px solid var(--space-bar);
@@ -66,6 +68,49 @@
   background: color-mix(in srgb, var(--space-bar) 45%, var(--space-tile));
   font-weight: bold;
 }
+
+/* Fills its tile, cropping if a neighbour makes the row taller. */
+.tileImage { flex: 1 0 auto; display: block; width: 100%; object-fit: cover; }
+
+.player { font: 12px Verdana, Geneva, Arial, sans-serif; }
+.nowPlaying { margin: 0 0 6px; font-weight: bold; overflow-wrap: anywhere; }
+.controls { display: flex; align-items: center; gap: 10px; }
+.controls button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: var(--space-bar);
+  color: var(--space-bar-text);
+  border: 2px outset var(--space-bar);
+  cursor: pointer;
+}
+.controls button:active { border-style: inset; }
+.controls button:disabled { opacity: 0.5; cursor: default; }
+.controls input { flex: 1; min-width: 40px; accent-color: var(--space-bar); }
+.songs { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--space-bar); }
+.songs button {
+  display: block;
+  width: 100%;
+  padding: 5px 6px;
+  background: none;
+  color: var(--space-link);
+  border: none;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.songs button:hover { text-decoration: underline; }
+.songs button[aria-current] {
+  background: color-mix(in srgb, var(--space-bar) 25%, var(--space-tile));
+  color: var(--space-text);
+  font-weight: bold;
+}
+.clock { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .name { margin: 0 0 8px; font-size: 18px; font-weight: bold; }
 .profile { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; }
@@ -120,7 +165,7 @@
 .picture img { width: 36px; height: 36px; object-fit: cover; }
 .colors { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 14px; }
 .colors label { display: inline-flex; align-items: center; gap: 6px; }
-.colors input { width: 32px; height: 28px; padding: 0; border: none; background: none; cursor: pointer; }
+.colors input[type='color'] { width: 32px; height: 28px; padding: 0; border: none; background: none; cursor: pointer; }
 .publish { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
 
 .tools {
@@ -153,3 +198,8 @@
 .tileDialog form { padding: 16px; }
 .tileDialog [data-tab], .tileDialog textarea { min-height: 45vh; }
 .dialogTop { display: flex; gap: 8px; }
+.dialogImage { align-self: flex-start; max-width: 100%; max-height: 45vh; }
+.cropper { align-self: flex-start; max-height: 50vh; }
+.songRows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.songRows li { display: flex; gap: 6px; }
+.songRows input { flex: 1; min-width: 0; }

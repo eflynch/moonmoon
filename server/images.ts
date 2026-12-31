@@ -64,6 +64,7 @@ export async function listImages(bucket: R2Bucket, db: D1Database): Promise<Imag
   do {
     const list = await bucket.list({ cursor, include: ['customMetadata'] });
     for (const o of list.objects) {
+      if (!isValidImageKey(o.key)) continue; // songs are in here too
       images.push({
         key: o.key,
         url: imageUrl(o.key),

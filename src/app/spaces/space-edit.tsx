@@ -25,6 +25,8 @@ import { UsernamePage } from '../house/username';
 import { useAsync } from '../use-async';
 import { BodyEditor, useEditorGuards } from '../wiki/body-editor';
 import wiki from '../wiki/wiki.module.css';
+import { ImageCropper } from './image-cropper';
+import { SongsEditor } from './songs-editor';
 import { SpaceView, spaceStyle, TileView, type SpaceContext } from './space-view';
 import { useWikiLink } from './spaces';
 import styles from './spaces.module.css';
@@ -41,7 +43,7 @@ const COLOR_LABELS: Record<keyof SpaceColors, string> = {
 };
 
 const WIDTH_LABELS: Record<TileWidth, string> = { 2: '⅓', 3: '½', 4: '⅔', 6: 'Full' };
-const KIND_LABELS: Record<Tile['kind'], string> = { profile: 'Profile', friends: 'Friends', text: 'Text' };
+const KIND_LABELS: Record<Tile['kind'], string> = { profile: 'Profile', friends: 'Friends', image: 'Image', music: 'Music', text: 'Text' };
 
 /** Where you decorate your own space. */
 export function SpaceEdit() {
@@ -124,13 +126,17 @@ function Editor({
 
   const addTile = (kind: Tile['kind']) => {
     const id = crypto.randomUUID();
-    const title = { profile: '', friends: 'My Friend Space', text: 'New tile' }[kind];
-    setTiles((tiles) => [...tiles, { id, kind, width: kind === 'profile' ? 2 : 3, title, body: '' }]);
-    if (kind === 'text') setEditing(id);
+    const title = { profile: '', friends: 'My Friend Space', image: '', music: 'My Music', text: 'New tile' }[kind];
+    const tile: Tile = { id, kind, width: kind === 'profile' ? 2 : 3, title, body: '' };
+    if (kind === 'image') tile.image = '';
+    if (kind === 'music') tile.songs = [];
+    setTiles((tiles) => [...tiles, tile]);
+    if (kind !== 'profile' && kind !== 'friends') setEditing(id);
   };
 
   const removeTile = (tile: Tile) => {
-    if (tile.body.trim() && !window.confirm(`Remove “${tile.title || 'this tile'}” and its text?`)) return;
+    const contents = tile.image ? 'picture' : tile.songs?.length ? 'songs' : tile.body.trim() && 'text';
+    if (contents && !window.confirm(`Remove “${tile.title || 'this tile'}” and its ${contents}?`)) return;
     setTiles((tiles) => tiles.filter((t) => t.id !== tile.id));
   };
 
@@ -202,6 +208,7 @@ function Editor({
   };
 
   const dropProps = (tile: Tile, i: number) => ({
+    'data-tile': tile.id,
     'data-dragging': dragging === tile.id || undefined,
     'data-drop': (dropTarget === tile.id && dragging !== tile.id) || undefined,
     onDragOver: (e: DragEvent) => {
@@ -263,11 +270,20 @@ function Editor({
           </div>
         </div>
         <div className={styles.pictures}>
-          <PicturePicker label="Photo" url={draft.photo} onChange={(photo) => set({ photo })} onError={setError} />
+          <PicturePicker
+            label="Photo"
+            url={draft.photo}
+            onChange={(photo) => set({ photo })}
+            uploading={uploading}
+            onUploading={setUploading}
+            onError={setError}
+          />
           <PicturePicker
             label="Background picture"
             url={draft.backdrop}
             onChange={(backdrop) => set({ backdrop })}
+            uploading={uploading}
+            onUploading={setUploading}
             onError={setError}
           />
         </div>
@@ -313,8 +329,8 @@ function Editor({
       </label>
 
       <div className={styles.colors}>
-        {(['text', 'profile', 'friends'] as const)
-          .filter((kind) => kind === 'text' || !draft.tiles.some((t) => t.kind === kind))
+        {(['text', 'image', 'music', 'profile', 'friends'] as const)
+          .filter((kind) => (kind !== 'profile' && kind !== 'friends') || !draft.tiles.some((t) => t.kind === kind))
           .map((kind) => (
             <button key={kind} className="btn" onClick={() => addTile(kind)} disabled={draft.tiles.length >= MAX_TILES}>
               + {KIND_LABELS[kind]} tile
@@ -349,11 +365,16 @@ function PicturePicker({
   label,
   url,
   onChange,
+  uploading,
+  onUploading,
   onError,
 }: {
   label: string;
   url: string;
   onChange: (url: string) => void;
+  /** Whether anything on the page is uploading. One at a time, and saving waits for it. */
+  uploading: boolean;
+  onUploading: (uploading: boolean) => void;
   onError: (error: unknown) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -361,6 +382,7 @@ function PicturePicker({
 
   const upload = async (file: File) => {
     setBusy(true);
+    onUploading(true);
     onError(null);
     try {
       if (file.size > MAX_IMAGE_BYTES) throw new Error(IMAGE_TOO_BIG);
@@ -369,6 +391,7 @@ function PicturePicker({
       onError(e);
     }
     setBusy(false);
+    onUploading(false);
   };
 
   return (
@@ -376,11 +399,23 @@ function PicturePicker({
       {label}
       <div className={styles.picture}>
         {url && <img src={url} alt="" />}
-        <button className="btn" onClick={() => input.current?.click()} disabled={busy} aria-label={`Choose ${label}`}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => input.current?.click()}
+          disabled={uploading}
+          aria-label={`Choose ${label}`}
+        >
           {busy ? 'Uploading…' : url ? 'Change' : 'Choose'}
         </button>
         {url && (
-          <button className="btn" onClick={() => onChange('')} disabled={busy} aria-label={`Remove ${label}`}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => onChange('')}
+            disabled={uploading}
+            aria-label={`Remove ${label}`}
+          >
             Remove
           </button>
         )}
@@ -420,6 +455,7 @@ function TileDialog({
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [cropping, setCropping] = useState(false);
   useEffect(() => {
     const d = dialog.current;
     d?.showModal();
@@ -440,7 +476,7 @@ function TileDialog({
         className={wiki.editor}
         onSubmit={(e) => {
           e.preventDefault();
-          if (!uploading) onClose();
+          if (!uploading && !cropping) onClose();
         }}
       >
         {error !== null && <ErrorNotice error={error} />}
@@ -456,7 +492,7 @@ function TileDialog({
               onChange((t) => ({ ...t, title }));
             }}
           />
-          <button className="btn btn-primary" disabled={uploading}>
+          <button className="btn btn-primary" disabled={uploading || cropping}>
             Done
           </button>
         </div>
@@ -477,6 +513,23 @@ function TileDialog({
               </div>
             }
           />
+        ) : tile.kind === 'image' ? (
+          <ImageTileEditor
+            tile={tile}
+            uploading={uploading}
+            onChange={(image) => onChange((t) => ({ ...t, image }))}
+            onCropping={setCropping}
+            onUploading={onUploading}
+            onError={onError}
+          />
+        ) : tile.kind === 'music' ? (
+          <SongsEditor
+            songs={tile.songs ?? []}
+            uploading={uploading}
+            onChange={(update) => onChange((t) => ({ ...t, songs: update(t.songs ?? []) }))}
+            onUploading={onUploading}
+            onError={onError}
+          />
         ) : (
           <p className="muted">
             {tile.kind === 'profile'
@@ -486,5 +539,96 @@ function TileDialog({
         )}
       </form>
     </dialog>
+  );
+}
+
+/** Choosing and cropping an image tile's picture. */
+function ImageTileEditor({
+  tile,
+  uploading,
+  onChange,
+  onCropping,
+  onUploading,
+  onError,
+}: {
+  tile: Tile;
+  uploading: boolean;
+  onChange: (image: string) => void;
+  onCropping: (cropping: boolean) => void;
+  onUploading: (uploading: boolean) => void;
+  onError: (error: unknown) => void;
+}) {
+  // The tile's shape when cropping started; null while not cropping.
+  const [aspect, setAspect] = useState<number | null>(null);
+  const [uncropped, setUncropped] = useState<string | null>(null);
+  const url = tile.image ?? '';
+
+  const crop = () => {
+    // Measured on the page behind the dialog, as it depends on the tile's neighbours.
+    const shown = document.querySelector(`[data-tile="${tile.id}"] img`)?.getBoundingClientRect();
+    setAspect(shown?.width && shown.height ? shown.width / shown.height : 1);
+    onCropping(true);
+  };
+  const stopCropping = () => {
+    setAspect(null);
+    onCropping(false);
+  };
+
+  if (aspect !== null) {
+    return (
+      <ImageCropper
+        url={url}
+        tileAspect={aspect}
+        onCropped={(cropped) => {
+          setUncropped(url);
+          onChange(cropped);
+          stopCropping();
+        }}
+        onCancel={stopCropping}
+        onUploading={onUploading}
+        onError={onError}
+      />
+    );
+  }
+  return (
+    <>
+      <PicturePicker
+        label="Picture"
+        url={url}
+        onChange={(image) => {
+          setUncropped(null);
+          onChange(image);
+        }}
+        uploading={uploading}
+        onUploading={onUploading}
+        onError={onError}
+      />
+      {url && (
+        <>
+          <img className={styles.dialogImage} src={url} alt="" />
+          <div className={styles.colors}>
+            <button type="button" className="btn" onClick={crop} disabled={uploading}>
+              Crop
+            </button>
+            {uncropped && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  onChange(uncropped);
+                  setUncropped(null);
+                }}
+                disabled={uploading}
+              >
+                Undo crop
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      <p className="muted">
+        The picture fills its tile, so its edges may be cut off beside a taller tile. Crop it to choose what shows.
+      </p>
+    </>
   );
 }

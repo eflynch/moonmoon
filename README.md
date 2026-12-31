@@ -22,7 +22,7 @@ Everything runs on Cloudflare:
 
 - **Pages** hosts the static React build and runs `functions/` as the API.
 - **D1** (SQLite) stores the wiki: `pages` holds the current text, `revisions` keeps every saved version. `usernames` maps each email to the name its owner picked; edits are stored by email, so a new name shows on old edits too. `spaces` holds each housemate's own page (its tiles and colours as JSON), without history. The schema is in `migrations/`.
-- **R2** stores images added to wiki pages, in the `moonmoon-images` bucket. They are served through `/api/images/*`, so only housemates can see them. Keep the bucket itself private. Deleting an image is permanent; old revisions that used it show a broken image.
+- **R2** stores images added to wiki pages, and spaces' images and songs, in the `moonmoon-images` bucket. They are served through `/api/images/*`, so only housemates can see them. Songs are MP3s served through `/api/audio/*`, and are deleted when their owner takes them off their space. Keep the bucket itself private. Deleting an image is permanent; old revisions that used it show a broken image.
 - **Access** (Zero Trust) puts a login in front of `/house*` and `/api/*`. Whoever is in the "Housemates" Access rule group is a housemate; the app has no accounts of its own. Admins (`ADMIN_EMAILS`) edit that group from `/house/people`. As a second line of defense, the API also checks the Access JWT itself (`server/access.ts`).
 
 Deleting a page keeps its revisions. Deleted pages are listed at the bottom of `/house/wiki` and can be restored from their history. The `home` page can't be deleted.
@@ -31,7 +31,7 @@ Wiki pages are private to the house until a housemate presses "Make public" on o
 
 `[[username]]` links to that housemate's space, in wiki pages and in spaces. A wiki page with the same name comes first.
 
-Spaces are private to the house until their owner ticks "Show on the public site"; then the landing page links to them. `/open/*` is deliberately outside Access, so its code must only return public pages and spaces, and never emails. It serves an uploaded image only if one of those uses it, and strips the metadata (such as GPS location) from JPEGs. Removing a housemate at `/house/people` takes their space off the public site; removing them in the Cloudflare dashboard doesn't.
+Spaces are private to the house until their owner ticks "Show on the public site"; then the landing page links to them. `/open/*` is deliberately outside Access, so its code must only return public pages and spaces, and never emails. It serves an uploaded image only if one of those uses it, and strips the metadata (such as GPS location) from JPEGs. Songs work the same way. Removing a housemate at `/house/people` takes their space off the public site; removing them in the Cloudflare dashboard doesn't.
 
 Saves use optimistic concurrency. The editor sends the version it started from. If someone saved in the meantime, the API answers `409`, and the editor shows the other person's text so you can merge by hand.
 

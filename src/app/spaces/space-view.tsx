@@ -3,6 +3,7 @@ import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { COLOR_KEYS, type PublicSpace, type PublicSpaceSummary, type SpaceColors, type Tile } from '../../shared/spaces';
 import { expandWikiLinks } from '../../shared/wiki-links';
 import { PlainMarkdown } from '../public/plain-markdown';
+import { MusicPlayer } from './music-player';
 import styles from './spaces.module.css';
 import { tileSpans } from './tiling';
 
@@ -70,14 +71,27 @@ export function TileView({ tile, space, friends, friendPath, wikiLink }: SpaceCo
   return (
     <>
       {tile.title && <h2 className={tile.width > 3 ? styles.highlight : styles.bar}>{tile.title}</h2>}
-      <div className={styles.tileBody}>
-        {tile.kind === 'profile' && <Profile space={space} />}
-        {tile.kind === 'friends' && <Friends space={space} friends={friends} friendPath={friendPath} />}
-        {tile.kind === 'text' && (
-          <PlainMarkdown source={wikiLink ? expandWikiLinks(tile.body, wikiLink) : tile.body} />
-        )}
-      </div>
+      {tile.kind === 'image' ? (
+        <TileImage tile={tile} />
+      ) : (
+        <div className={styles.tileBody}>
+          {tile.kind === 'profile' && <Profile space={space} />}
+          {tile.kind === 'friends' && <Friends space={space} friends={friends} friendPath={friendPath} />}
+          {tile.kind === 'music' && <MusicPlayer songs={tile.songs ?? []} />}
+          {tile.kind === 'text' && (
+            <PlainMarkdown source={wikiLink ? expandWikiLinks(tile.body, wikiLink) : tile.body} />
+          )}
+        </div>
+      )}
     </>
+  );
+}
+
+function TileImage({ tile }: { tile: Tile }) {
+  return tile.image ? (
+    <img className={styles.tileImage} src={tile.image} alt={tile.title} />
+  ) : (
+    <span className={styles.noPhoto}>No picture</span>
   );
 }
 
