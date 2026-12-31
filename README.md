@@ -22,7 +22,7 @@ Everything runs on Cloudflare:
 
 - **Pages** hosts the static React build and runs `functions/` as the API.
 - **D1** (SQLite) stores the wiki: `pages` holds the current text, `revisions` keeps every saved version. `usernames` maps each email to the name its owner picked; edits are stored by email, so a new name shows on old edits too. `spaces` holds each housemate's own page (its tiles and colours as JSON), without history. The schema is in `migrations/`.
-- **R2** stores images added to wiki pages, and spaces' images and songs, in the `moonmoon-images` bucket. They are served through `/api/images/*`, so only housemates can see them. Songs are MP3s served through `/api/audio/*`, and are deleted when their owner takes them off their space. Keep the bucket itself private. Deleting an image is permanent; old revisions that used it show a broken image.
+- **R2** stores images added to wiki pages, and spaces' images and songs, in the `moonmoon-images` bucket. They are served through `/api/images/*`, so only housemates can see them. Songs are MP3s or M4As served through `/api/audio/*`, and are deleted when their owner takes them off their space. Keep the bucket itself private. Deleting an image is permanent; old revisions that used it show a broken image.
 - **Access** (Zero Trust) puts a login in front of `/house*` and `/api/*`. Whoever is in the "Housemates" Access rule group is a housemate; the app has no accounts of its own. Admins (`ADMIN_EMAILS`) edit that group from `/house/people`. As a second line of defense, the API also checks the Access JWT itself (`server/access.ts`).
 
 Deleting a page keeps its revisions. Deleted pages are listed at the bottom of `/house/wiki` and can be restored from their history. The `home` page can't be deleted.

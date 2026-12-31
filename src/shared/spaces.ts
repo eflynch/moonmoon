@@ -15,7 +15,7 @@ export const TILE_WIDTHS = [2, 3, 4, 6] as const;
 export type TileWidth = typeof TILE_WIDTHS[number];
 
 export interface Song {
-  /** An uploaded MP3. */
+  /** An uploaded MP3 or M4A. */
   url: string;
   title: string;
 }

@@ -6,7 +6,7 @@ import { api } from '../api';
 import styles from './spaces.module.css';
 
 const titleFromFile = (name: string) =>
-  name.replace(/\.mp3$/i, '').replace(/_/g, ' ').trim().slice(0, MAX_SONG_TITLE_LENGTH) || 'Untitled';
+  name.replace(/\.(mp3|m4a)$/i, '').replace(/_/g, ' ').trim().slice(0, MAX_SONG_TITLE_LENGTH) || 'Untitled';
 
 /** A music tile's songs: add, name, reorder and remove. */
 export function SongsEditor({
@@ -97,7 +97,7 @@ export function SongsEditor({
       <input
         ref={input}
         type="file"
-        accept=".mp3,audio/mpeg"
+        accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a"
         multiple
         hidden
         onChange={(e) => {
@@ -107,7 +107,7 @@ export function SongsEditor({
         }}
       />
       <p className="muted">
-        MP3s of up to {MAX_AUDIO_BYTES / 1024 / 1024} MB each. They play when someone presses play. On a public space,
+        MP3 or M4A files of up to {MAX_AUDIO_BYTES / 1024 / 1024} MB each. They play when someone presses play. On a public space,
         anyone can listen to them and download them, so pick songs you may share.
       </p>
     </>

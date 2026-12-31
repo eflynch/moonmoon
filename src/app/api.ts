@@ -122,6 +122,7 @@ export const api = {
   uploadSong: (file: Blob) =>
     request<{ url: string }>('/api/audio', {
       method: 'POST',
+      // Any audio type will do: browsers disagree on M4A's, so the server looks at the file.
       headers: { 'content-type': 'audio/mpeg' },
       body: file,
     }),

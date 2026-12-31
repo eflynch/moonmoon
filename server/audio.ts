@@ -1,11 +1,18 @@
-import { audioKey, audioUrl } from '../src/shared/audio';
+import { AUDIO_TYPES, audioKey, audioUrl, type AudioExtension } from '../src/shared/audio';
 import type { Tile } from '../src/shared/spaces';
 import { error, type Env } from './env';
 
-/** Whether a file is an MP3, by its first bytes: an ID3 tag, or an MPEG layer III frame. */
-export function isMp3(buffer: ArrayBuffer): boolean {
-  const [a, b, c] = new Uint8Array(buffer.slice(0, 3));
-  return (a === 0x49 && b === 0x44 && c === 0x33) || (a === 0xff && (b & 0xe6) === 0xe2);
+// The kinds of MPEG-4 file that music apps, phones and converters save as .m4a.
+const M4A_BRANDS = ['M4A ', 'M4B ', 'mp41', 'mp42', 'isom', 'iso2'];
+
+/** Works out the kind of song from the file's first bytes, rather than trusting its name. */
+export function sniffAudio(buffer: ArrayBuffer): AudioExtension | null {
+  const bytes = new Uint8Array(buffer.slice(0, 12));
+  const head = String.fromCharCode(...bytes);
+  // An ID3 tag, or straight into an MPEG layer III frame.
+  if (head.startsWith('ID3') || (bytes[0] === 0xff && (bytes[1] & 0xe6) === 0xe2)) return 'mp3';
+  if (head.slice(4, 8) === 'ftyp' && M4A_BRANDS.includes(head.slice(8))) return 'm4a';
+  return null;
 }
 
 /** Sends a song, or the part a player asks for: Safari only plays audio it can get in parts. */
@@ -20,7 +27,7 @@ export async function sendAudio(env: Env, request: Request, key: string): Promis
   }
   if (!song) return error(404, 'No such song');
   const headers = new Headers({
-    'content-type': 'audio/mpeg',
+    'content-type': AUDIO_TYPES[key.slice(-3) as AudioExtension],
     'x-content-type-options': 'nosniff',
     'accept-ranges': 'bytes',
     'cache-control': 'private, no-cache',
