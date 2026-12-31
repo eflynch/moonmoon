@@ -1,4 +1,4 @@
-import type { Usernames } from '../src/shared/usernames';
+import { usernameSlug, type Usernames } from '../src/shared/usernames';
 
 export async function listUsernames(db: D1Database): Promise<Usernames> {
   const { results } = await db
@@ -7,13 +7,21 @@ export async function listUsernames(db: D1Database): Promise<Usernames> {
   return Object.fromEntries(results.map((r) => [r.email, r.username]));
 }
 
-/** Returns false if someone else already goes by that name, ignoring case. */
+/** The email of whoever's username makes this address. */
+export async function emailFromSlug(db: D1Database, slug: string): Promise<string | null> {
+  const match = Object.entries(await listUsernames(db)).find(([, name]) => usernameSlug(name) === slug);
+  return match?.[0] ?? null;
+}
+
+/** Returns false if someone else already goes by that name, or one that makes the same address. */
 export async function setUsername(
   db: D1Database,
   email: string,
   username: string,
   now = new Date().toISOString(),
 ): Promise<boolean> {
+  const owner = await emailFromSlug(db, usernameSlug(username));
+  if (owner && owner !== email) return false;
   // OR IGNORE skips the write when the UNIQUE username is taken by another row.
   const [, , check] = await db.batch<{ username: string }>([
     db

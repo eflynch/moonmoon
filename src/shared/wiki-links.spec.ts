@@ -1,4 +1,4 @@
-import { slugify, titleFromSlug, isValidSlug } from '../../shared/wiki';
+import { slugify, titleFromSlug, isValidSlug } from './wiki';
 import { expandWikiLinks, slugFromHref } from './wiki-links';
 
 describe('slugify', () => {

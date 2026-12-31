@@ -5,22 +5,33 @@ House website for the Moon Moon Farm co-op.
 | Path | What | Who can see it |
 | --- | --- | --- |
 | `/` | Public landing page (`src/app/public/landing.tsx`) | Everyone |
+| `/page/:slug` | A wiki page that a housemate made public | Everyone |
+| `/space/:username` | A housemate's own page, if they made it public | Everyone |
 | `/house` | House home: the wiki's `home` page + recent changes | Housemates |
 | `/house/wiki` | Wiki index, `/house/wiki/:slug`, `…/edit`, `…/history` | Housemates |
 | `/house/calendar` | The house's Google Calendar, view-only | Housemates |
 | `/house/images` | Every uploaded image, where it's used, and a delete button | Housemates |
-| `/house/username` | Pick the name others see on your edits | Housemates |
+| `/house/spaces` | Every housemate's own page ("space"), public or not | Housemates |
+| `/house/my-space` | Edit your own space: tiles, pictures, colours, and whether it's public | Housemates |
+| `/house/username` | Pick your username: the name on your edits and the address of your space | Housemates |
 | `/house/people` | Add and remove the people who can sign in | Admins |
-| `/api/*` | Wiki API (Pages Functions in `functions/`) | Housemates |
+| `/api/*` | House API (Pages Functions in `functions/`) | Housemates |
+| `/open/*` | Read-only API for public pages and spaces | Everyone |
 
 Everything runs on Cloudflare:
 
 - **Pages** hosts the static React build and runs `functions/` as the API.
-- **D1** (SQLite) stores the wiki: `pages` holds the current text, `revisions` keeps every saved version. `usernames` maps each email to the name its owner picked; edits are stored by email, so a new name shows on old edits too. The schema is in `migrations/`.
+- **D1** (SQLite) stores the wiki: `pages` holds the current text, `revisions` keeps every saved version. `usernames` maps each email to the name its owner picked; edits are stored by email, so a new name shows on old edits too. `spaces` holds each housemate's own page (its tiles and colours as JSON), without history. The schema is in `migrations/`.
 - **R2** stores images added to wiki pages, in the `moonmoon-images` bucket. They are served through `/api/images/*`, so only housemates can see them. Keep the bucket itself private. Deleting an image is permanent; old revisions that used it show a broken image.
 - **Access** (Zero Trust) puts a login in front of `/house*` and `/api/*`. Whoever is in the "Housemates" Access rule group is a housemate; the app has no accounts of its own. Admins (`ADMIN_EMAILS`) edit that group from `/house/people`. As a second line of defense, the API also checks the Access JWT itself (`server/access.ts`).
 
 Deleting a page keeps its revisions. Deleted pages are listed at the bottom of `/house/wiki` and can be restored from their history. The `home` page can't be deleted.
+
+Wiki pages are private to the house until a housemate presses "Make public" on one. Its first image is the picture on its landing page card. Any housemate can do that or undo it, and edits to a public page show right away. In a public page, `[[links]]` to private pages and spaces become plain text. A page that is deleted and restored starts out private.
+
+`[[username]]` links to that housemate's space, in wiki pages and in spaces. A wiki page with the same name comes first.
+
+Spaces are private to the house until their owner ticks "Show on the public site"; then the landing page links to them. `/open/*` is deliberately outside Access, so its code must only return public pages and spaces, and never emails. It serves an uploaded image only if one of those uses it, and strips the metadata (such as GPS location) from JPEGs. Removing a housemate at `/house/people` takes their space off the public site; removing them in the Cloudflare dashboard doesn't.
 
 Saves use optimistic concurrency. The editor sends the version it started from. If someone saved in the meantime, the API answers `409`, and the editor shows the other person's text so you can merge by hand.
 

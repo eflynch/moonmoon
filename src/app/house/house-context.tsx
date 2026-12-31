@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import type { HouseLink } from '../../shared/links';
+import { houseSpacePath, type SpaceSummary } from '../../shared/spaces';
 import { nameFromEmail, type Usernames } from '../../shared/usernames';
 import type { PageSummary } from '../../shared/wiki';
 import { api } from '../api';
@@ -19,6 +20,9 @@ interface HouseContextValue {
   pages: PageSummary[] | null;
   pageExists: (slug: string) => boolean;
   refreshPages: () => Promise<void>;
+  /** Where the space of the username in a [[link]] is; null if there's none, or a wiki page has that name. */
+  spaceLink: (slug: string) => string | null;
+  refreshSpaces: () => Promise<void>;
   error: unknown;
 }
 
@@ -30,6 +34,7 @@ export function HouseProvider({ children }: { children: ReactNode }) {
   const [links, setLinks] = useState<HouseLink[]>([]);
   const [usernames, setUsernames] = useState<Usernames | null>(null);
   const [pages, setPages] = useState<PageSummary[] | null>(null);
+  const [spaces, setSpaces] = useState<SpaceSummary[]>([]);
   const [error, setError] = useState<unknown>(null);
 
   const refreshPages = useCallback(async () => {
@@ -40,6 +45,9 @@ export function HouseProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Without spaces the site still works; links to them just look like missing pages.
+  const refreshSpaces = useCallback(() => api.listSpaces().then(setSpaces, () => undefined), []);
+
   useEffect(() => {
     api.me().then((me) => {
       setEmail(me.email);
@@ -49,10 +57,12 @@ export function HouseProvider({ children }: { children: ReactNode }) {
     // Without usernames the site still works; people just show as their email names.
     api.listUsernames().then(setUsernames, () => undefined);
     refreshPages();
-  }, [refreshPages]);
+    refreshSpaces();
+  }, [refreshPages, refreshSpaces]);
 
   const value = useMemo(() => {
     const slugs = new Set(pages?.map((p) => p.slug));
+    const spaceSlugs = new Set(spaces.map((s) => s.slug));
     return {
       email,
       isAdmin,
@@ -64,9 +74,12 @@ export function HouseProvider({ children }: { children: ReactNode }) {
       // Until the list loads, assume links are fine rather than flashing red.
       pageExists: (slug: string) => pages === null || slugs.has(slug),
       refreshPages,
+      spaceLink: (slug: string) =>
+        pages !== null && !slugs.has(slug) && spaceSlugs.has(slug) ? houseSpacePath(slug) : null,
+      refreshSpaces,
       error,
     };
-  }, [email, isAdmin, links, usernames, pages, refreshPages, error]);
+  }, [email, isAdmin, links, usernames, pages, refreshPages, spaces, refreshSpaces, error]);
 
   return <HouseContext.Provider value={value}>{children}</HouseContext.Provider>;
 }

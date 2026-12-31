@@ -4,12 +4,8 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   background: var(--night);
   color: var(--night-text);
-  text-align: center;
-  padding: 48px 16px 80px;
 }
 
 .stars {
@@ -27,14 +23,91 @@
     radial-gradient(1px 1px at 54% 46%, #fff 50%, transparent 51%);
 }
 
-.title {
+.top {
   position: relative;
-  font-size: clamp(2.4rem, 8vw, 4rem);
-  margin: 16px 0 8px;
-  letter-spacing: 0.01em;
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px 20px;
+  font-size: 14px;
+}
+.top a { color: inherit; opacity: 0.8; }
+.top a:hover { opacity: 1; }
+
+.main {
+  position: relative;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 16px 80px;
 }
 
-.tagline { position: relative; margin: 0; font-size: 1.15rem; opacity: 0.8; }
+/* Fixed space above, so nothing jumps when the public pages load. */
+.hero { padding: 14vh 0 72px; text-align: center; }
+.title { font-size: clamp(2.4rem, 8vw, 4rem); margin: 16px 0 8px; letter-spacing: 0.01em; }
+.tagline { margin: 0; font-size: 1.15rem; opacity: 0.8; }
 
-.signIn { position: relative; margin-top: 40px; font-size: 14px; color: inherit; opacity: 0.7; }
-.signIn:hover { opacity: 1; }
+.publicPages h2 {
+  margin: 0 0 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 1.4rem;
+}
+.publicPages ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+
+/* Each card is in its owner's colours, set by spaceStyle(). */
+.card {
+  display: flex;
+  height: 100%;
+  min-height: 96px;
+  overflow: hidden;
+  background: var(--space-tile);
+  color: var(--space-text);
+  border: 1px solid var(--space-bar);
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+.card:hover, .card:focus-visible { outline: 2px solid var(--moon); outline-offset: 2px; }
+.card img, .initial { flex: 0 0 96px; width: 96px; min-height: 96px; object-fit: cover; }
+.initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--space-bar);
+  color: var(--space-bar-text);
+  font: 600 40px var(--serif);
+}
+/* Wiki pages have no colours of their own, so they use the house's. */
+.wikiCard {
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.wikiCard strong { align-self: center; min-width: 0; padding: 12px 20px; }
+.cardText {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+.cardText strong { font-size: 17px; }
+.mood {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 14px;
+  font-style: italic;
+}

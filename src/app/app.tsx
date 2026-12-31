@@ -6,6 +6,10 @@ import { HouseLayout } from './house/house-layout';
 import { Housemates } from './house/housemates';
 import { UsernamePage } from './house/username';
 import { Landing } from './public/landing';
+import { PublicWikiPage } from './public/public-page';
+import { PublicSpacePage } from './spaces/public-space';
+import { SpaceEdit } from './spaces/space-edit';
+import { HouseSpace, Spaces } from './spaces/spaces';
 import { Directory } from './wiki/directory';
 import { Images } from './wiki/images';
 import { WikiEdit } from './wiki/wiki-edit';
@@ -29,15 +33,20 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Landing />} />
+        <Route path="/page/:slug" element={<PublicWikiPage />} />
+        <Route path="/space/:slug" element={<PublicSpacePage />} />
         <Route path="/house" element={<HouseLayout />}>
           <Route index element={<HouseHome />} />
           <Route path="username" element={<UsernamePage />} />
           <Route path="calendar" element={<Calendar />} />
           <Route element={<Directory />}>
             <Route path="wiki" element={<WikiIndex />} />
+            <Route path="spaces" element={<Spaces />} />
             <Route path="images" element={<Images />} />
             <Route path="people" element={<Housemates />} />
           </Route>
+          <Route path="my-space" element={<SpaceEdit />} />
+          <Route path="spaces/:slug" element={<HouseSpace />} />
           <Route path="wiki/:slug" element={<WikiPage />} />
           <Route path="wiki/:slug/edit" element={<WikiEdit />} />
           <Route path="wiki/:slug/history" element={<WikiHistory />} />

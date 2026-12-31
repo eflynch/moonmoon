@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 
-import { MAX_USERNAME_LENGTH, normalizeUsername, usernameProblem } from '../../shared/usernames';
+import { spacePath } from '../../shared/spaces';
+import { MAX_USERNAME_LENGTH, normalizeUsername, usernameProblem, usernameSlug } from '../../shared/usernames';
 import { api } from '../api';
 import { useHouse } from './house-context';
 import { ErrorNotice } from './house-layout';
@@ -15,7 +16,7 @@ export function UsernamePage() {
 }
 
 function UsernameForm({ email, current }: { email: string; current: string }) {
-  const { who, setUsernames } = useHouse();
+  const { who, setUsernames, refreshSpaces } = useHouse();
   const [value, setValue] = useState(current);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -32,6 +33,7 @@ function UsernameForm({ email, current }: { email: string; current: string }) {
     setError(null);
     try {
       setUsernames(await api.setUsername(username));
+      await refreshSpaces(); // their addresses come from usernames
       setValue(username);
       setSaved(true);
     } catch (err) {
@@ -45,6 +47,15 @@ function UsernameForm({ email, current }: { email: string; current: string }) {
       <h1>Your username</h1>
       <p className="muted">
         This is the name housemates see on your edits and images, including past ones. You sign in as {email}.
+      </p>
+      <p className="muted">
+        It’s also the address of <Link to="/house/my-space">your space</Link>
+        {username && !problem && (
+          <>
+            , <b>{window.location.host + spacePath(usernameSlug(username))}</b>
+          </>
+        )}
+        . If you change it, links to the old one stop working.
       </p>
       <form onSubmit={save}>
         <input

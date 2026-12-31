@@ -58,7 +58,7 @@ export function Images() {
 
   return (
     <div>
-      <p className={styles.meta}>Pictures added to wiki pages. To add one, edit a page.</p>
+      <p className={styles.meta}>Pictures added to wiki pages and housemates’ own pages. To add one, edit a page.</p>
       {images.length === 0 ? (
         <p className="muted">No images yet.</p>
       ) : (
@@ -167,9 +167,9 @@ function ImageDialog({
           {image.usedOn.length === 0
             ? 'Not used on any page'
             : image.usedOn.map((p, i) => (
-                <span key={p.slug}>
+                <span key={p.path}>
                   {i === 0 ? 'Used on ' : ', '}
-                  <Link to={`/house/wiki/${p.slug}`}>{p.title}</Link>
+                  <Link to={p.path}>{p.title}</Link>
                 </span>
               ))}
         </span>

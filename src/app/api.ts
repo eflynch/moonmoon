@@ -2,11 +2,14 @@ import type { CalendarResponse } from '../shared/calendar';
 import type { Housemate, RemoveHousemateResult } from '../shared/housemates';
 import type { ImageInfo, UploadedImage } from '../shared/images';
 import type { HouseLink } from '../shared/links';
+import type { PublicSpace, PublicSpaceSummary, SaveSpaceRequest, Space, SpaceSummary } from '../shared/spaces';
 import type { Usernames } from '../shared/usernames';
 import type {
   DeletedPage,
   Page,
   PageSummary,
+  PublicPage,
+  PublicPageSummary,
   Revision,
   RevisionSummary,
   SavePageRequest,
@@ -48,6 +51,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+/** Turns "no such thing" into null. */
+const orNull = <T>(result: Promise<T>): Promise<T | null> =>
+  result.catch((e) => {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  });
+
 const page = (slug: string) => `/api/pages/${encodeURIComponent(slug)}`;
 
 export const api = {
@@ -63,14 +73,7 @@ export const api = {
     request<RemoveHousemateResult>(`/api/housemates/${encodeURIComponent(email)}`, { method: 'DELETE' }),
   listPages: () => request<PageSummary[]>('/api/pages'),
   /** Resolves to null if the page doesn't exist yet. */
-  getPage: async (slug: string): Promise<Page | null> => {
-    try {
-      return await request<Page>(page(slug));
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 404) return null;
-      throw e;
-    }
-  },
+  getPage: (slug: string) => orNull(request<Page>(page(slug))),
   savePage: (slug: string, req: SavePageRequest) =>
     request<Page>(page(slug), {
       method: 'PUT',
@@ -84,6 +87,27 @@ export const api = {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ username }),
     }),
+  listSpaces: () => request<SpaceSummary[]>('/api/spaces'),
+  getSpace: (slug: string) => orNull(request<Space>(`/api/spaces/${encodeURIComponent(slug)}`)),
+  /** Your own space; null until you make one. */
+  getMySpace: () => request<Space | null>('/api/my-space'),
+  saveMySpace: (req: SaveSpaceRequest) =>
+    request<Space>('/api/my-space', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(req),
+    }),
+  setPagePublic: (slug: string, isPublic: boolean) =>
+    request<{ ok: true }>(`${page(slug)}/public`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ isPublic }),
+    }),
+  // These need no sign-in.
+  listPublicPages: () => request<PublicPageSummary[]>('/open/pages'),
+  getPublicPage: (slug: string) => orNull(request<PublicPage>(`/open/pages/${encodeURIComponent(slug)}`)),
+  listPublicSpaces: () => request<PublicSpaceSummary[]>('/open/spaces'),
+  getPublicSpace: (slug: string) => orNull(request<PublicSpace>(`/open/spaces/${encodeURIComponent(slug)}`)),
   getCalendar: (from: Date, to: Date) =>
     request<CalendarResponse>(`/api/calendar?from=${from.toISOString()}&to=${to.toISOString()}`),
   listImages: () => request<ImageInfo[]>('/api/images'),

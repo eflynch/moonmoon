@@ -1,5 +1,5 @@
 import { error, json, type Handler } from '../../../server/env';
-import { isValidImageKey } from '../../../server/images';
+import { imageHeaders, isValidImageKey } from '../../../server/images';
 
 export const onRequestGet: Handler = async ({ env, params, request }) => {
   const key = String(params.key);
@@ -9,13 +9,7 @@ export const onRequestGet: Handler = async ({ env, params, request }) => {
   const body = 'body' in image ? (image as R2ObjectBody).body : null;
   return new Response(body, {
     status: body ? 200 : 304,
-    headers: {
-      'content-type': image.httpMetadata?.contentType ?? 'application/octet-stream',
-      'x-content-type-options': 'nosniff',
-      // Browsers may keep a copy but must check back, so deleted images disappear.
-      'cache-control': 'private, no-cache',
-      etag: image.httpEtag,
-    },
+    headers: imageHeaders(image),
   });
 };
 

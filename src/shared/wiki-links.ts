@@ -1,4 +1,4 @@
-import { slugify } from '../../shared/wiki';
+import { slugify } from './wiki';
 
 export const WIKI_PREFIX = '/house/wiki/';
 
@@ -10,9 +10,12 @@ const LINK_RE = /\[\[([^[\]|\n]+?)(?:\|([^[\]\n]+?))?\]\]/g;
 
 /**
  * Rewrites [[Page Name]] and [[Page Name|label]] into ordinary markdown links
- * to /house/wiki/page-name.
+ * to /house/wiki/page-name, or whatever `link` makes of them.
  */
-export function expandWikiLinks(markdown: string): string {
+export function expandWikiLinks(
+  markdown: string,
+  link = (slug: string, label: string) => `[${label}](${wikiPath(slug)})`,
+): string {
   return markdown
     .split(CODE_RE)
     .map((part, i) =>
@@ -20,7 +23,7 @@ export function expandWikiLinks(markdown: string): string {
         ? part
         : part.replace(LINK_RE, (match, target: string, label?: string) => {
             const slug = slugify(target);
-            return slug ? `[${(label ?? target).trim()}](${wikiPath(slug)})` : match;
+            return slug ? link(slug, (label ?? target).trim()) : match;
           }),
     )
     .join('');

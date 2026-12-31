@@ -16,6 +16,7 @@ interface PageRow {
   version: number;
   updated_at: string;
   updated_by: string;
+  is_public: number;
 }
 
 interface RevisionRow {
@@ -34,6 +35,7 @@ const toSummary = (r: Omit<PageRow, 'body'>): PageSummary => ({
   version: r.version,
   updatedAt: r.updated_at,
   updatedBy: r.updated_by,
+  isPublic: r.is_public === 1,
 });
 
 const toPage = (r: PageRow): Page => ({ ...toSummary(r), body: r.body });
@@ -49,7 +51,7 @@ const toRevisionSummary = (r: Omit<RevisionRow, 'slug' | 'body'>): RevisionSumma
 export async function listPages(db: D1Database): Promise<PageSummary[]> {
   const { results } = await db
     .prepare(
-      'SELECT slug, title, version, updated_at, updated_by FROM pages ORDER BY updated_at DESC',
+      'SELECT slug, title, version, updated_at, updated_by, is_public FROM pages ORDER BY updated_at DESC',
     )
     .all<Omit<PageRow, 'body'>>();
   return results.map(toSummary);
@@ -78,7 +80,16 @@ export async function getRevision(db: D1Database, slug: string, id: number): Pro
   return row ? { ...toRevisionSummary(row), slug: row.slug, body: row.body } : null;
 }
 
-/** Removes a page. Its revisions stay, so it can be restored from its history. */
+/** Returns false if there's no such page. */
+export async function setPagePublic(db: D1Database, slug: string, isPublic: boolean): Promise<boolean> {
+  const { meta } = await db
+    .prepare('UPDATE pages SET is_public = ? WHERE slug = ?')
+    .bind(isPublic ? 1 : 0, slug)
+    .run();
+  return meta.changes > 0;
+}
+
+/** Removes a page. It won't be public if it's restored. Its revisions stay, so it can be restored from its history. */
 export async function deletePage(db: D1Database, slug: string): Promise<boolean> {
   const { meta } = await db.prepare('DELETE FROM pages WHERE slug = ?').bind(slug).run();
   return meta.changes > 0;

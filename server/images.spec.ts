@@ -1,4 +1,4 @@
-import { imageKeysIn, isValidImageKey, sniffImageType } from './images';
+import { imageKeysIn, isValidImageKey, publicImageUrls, sniffImageType } from './images';
 
 const bytes = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0)).buffer;
 
@@ -25,4 +25,11 @@ it('only accepts keys we generate', () => {
 it('finds the images a page uses', () => {
   const key = `${'a'.repeat(36)}.png`;
   expect([...imageKeysIn(`![x](/api/images/${key}) again ![y](/api/images/${key}) ![z](https://a.b/c.png)`)]).toEqual([key]);
+});
+
+it('points only uploaded images at the public address', () => {
+  const key = `${'a'.repeat(36)}.png`;
+  expect(publicImageUrls(`![x](/api/images/${key}) [me](/api/images/) /api/me`, '/open/spaces/alex')).toBe(
+    `![x](/open/spaces/alex/images/${key}) [me](/api/images/) /api/me`,
+  );
 });

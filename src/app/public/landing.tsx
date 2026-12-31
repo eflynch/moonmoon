@@ -1,17 +1,76 @@
+import { Link } from 'react-router-dom';
+
+import { spacePath, type PublicSpaceSummary } from '../../shared/spaces';
+import { publicPagePath } from '../../shared/wiki';
+import { api } from '../api';
 import { HowlingMoons } from '../moon/howling-moons';
+import { spaceStyle } from '../spaces/space-view';
+import { useAsync } from '../use-async';
 import styles from './landing.module.css';
 
 export function Landing() {
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       <div className={styles.stars} aria-hidden="true" />
-      <HowlingMoons size={56} />
-      <h1 className={styles.title}>Moon Moon Farm</h1>
-      <p className={styles.tagline}>A housing co-op.</p>
-      {/* A real link (not client-side routing) so the request goes through Cloudflare Access. */}
-      <a className={styles.signIn} href="/house">
-        Housemates: sign in →
-      </a>
-    </main>
+      <header className={styles.top}>
+        {/* A real link (not client-side routing) so the request goes through Cloudflare Access. */}
+        <a href="/house">Housemates: sign in →</a>
+      </header>
+      <main className={styles.main}>
+        <div className={styles.hero}>
+          <HowlingMoons size={56} />
+          <h1 className={styles.title}>Moon Moon Farm</h1>
+          <p className={styles.tagline}>A housing co-op.</p>
+        </div>
+        <PublicPages />
+      </main>
+    </div>
+  );
+}
+
+/** Wiki pages and housemates' spaces that have been made public. */
+function PublicPages() {
+  const [state] = useAsync(() => Promise.all([api.listPublicPages(), api.listPublicSpaces()]), []);
+  // The landing page is fine without these, so don't show loading or errors.
+  if (state.status !== 'ready') return null;
+  const [pages, spaces] = state.value;
+  if (pages.length + spaces.length === 0) return null;
+  return (
+    <section className={styles.publicPages} aria-labelledby="public-pages">
+      <h2 id="public-pages">Public pages</h2>
+      <ul>
+        {pages.map(({ slug, title, image }) => (
+          <li key={`page/${slug}`}>
+            <Link className={`${styles.card} ${styles.wikiCard}`} to={publicPagePath(slug)}>
+              {image && <img src={image} alt="" loading="lazy" />}
+              <strong>{title}</strong>
+            </Link>
+          </li>
+        ))}
+        {spaces.map((space) => (
+          <li key={`space/${space.slug}`}>
+            <SpaceCard space={space} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function SpaceCard({ space: { slug, name, mood, photo, colors } }: { space: PublicSpaceSummary }) {
+  return (
+    <Link className={styles.card} to={spacePath(slug)} style={spaceStyle(colors)}>
+      {photo ? (
+        <img src={photo} alt="" loading="lazy" />
+      ) : (
+        <span className={styles.initial} aria-hidden="true">
+          {Array.from(name)[0]}
+        </span>
+      )}
+      <span className={styles.cardText}>
+        <strong>{name}</strong>
+        {mood && <span className={styles.mood}>{mood}</span>}
+      </span>
+    </Link>
   );
 }

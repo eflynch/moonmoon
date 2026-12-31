@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { HOME_SLUG, titleFromSlug } from '../../shared/wiki';
 import { useHouse } from '../house/house-context';
 import { followTrail, pageFromPath } from './trail';
-import { wikiPath } from './wiki-links';
+import { wikiPath } from '../../shared/wiki-links';
 import styles from './wiki.module.css';
 
 const MAX_SHOWN = 5;

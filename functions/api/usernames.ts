@@ -12,7 +12,7 @@ export const onRequestPut: Handler = async ({ env, request, data }) => {
   const problem = usernameProblem(username);
   if (problem) return error(400, problem);
   if (!(await setUsername(env.DB, data.email, username))) {
-    return error(400, `Someone already goes by “${username}”`);
+    return error(400, `Someone already goes by “${username}”, or something too close to it`);
   }
   return json(await listUsernames(env.DB));
 };

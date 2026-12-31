@@ -1,0 +1,155 @@
+/*
+ * Old MySpace: small Verdana, flat boxes, blue and orange title bars.
+ * Colours come from the space's owner, through the variables spaceStyle() sets.
+ */
+.space {
+  /* The site's own variables, so shared styles such as .prose match too. */
+  --text: var(--space-text);
+  --surface: var(--space-tile);
+  --accent: var(--space-link);
+  --moon: var(--space-highlight);
+  --surface-2: color-mix(in srgb, var(--space-bar) 25%, var(--space-tile));
+  --line: var(--space-bar);
+  --muted: color-mix(in srgb, var(--space-text) 75%, var(--space-tile));
+  --serif: Verdana, Geneva, Arial, sans-serif;
+  --radius: 0;
+  padding: 16px;
+  background-color: var(--space-background);
+  color: var(--space-text);
+  font: 13px/1.45 Verdana, Geneva, Arial, sans-serif;
+}
+
+.tiles {
+  max-width: 960px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.tile {
+  grid-column: span var(--span, 6);
+  min-width: 0;
+  background: var(--space-tile);
+  border: 1px solid var(--space-bar);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .space { padding: 8px; }
+  .tiles { gap: 8px; }
+  .tile { grid-column: 1 / -1; }
+}
+
+.bar, .highlight { margin: 0; padding: 4px 8px; font-size: 13px; font-weight: bold; }
+.bar { background: var(--space-bar); color: var(--space-bar-text); }
+.highlight {
+  background: color-mix(in srgb, var(--space-highlight) 35%, var(--space-tile));
+  color: color-mix(in srgb, var(--space-highlight) 55%, var(--space-text));
+}
+
+.tileBody { padding: 10px; }
+.tileBody :global(.prose) h1 { font-size: 18px; }
+.tileBody :global(.prose) h2 { font-size: 15px; }
+.tileBody :global(.prose) h3 {
+  margin: 14px 0 4px;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--space-highlight) 55%, var(--space-text));
+}
+.tileBody :global(.prose) > :first-child { margin-top: 0; }
+.tileBody :global(.prose) > :last-child { margin-bottom: 0; }
+/* The Interests table: labels on blue. */
+.tileBody :global(.prose) table { display: table; width: 100%; border-collapse: separate; border-spacing: 2px; }
+.tileBody :global(.prose) th:empty { display: none; }
+.tileBody :global(.prose) :is(td, th) { border: none; padding: 5px 6px; vertical-align: top; }
+.tileBody :global(.prose) td { background: color-mix(in srgb, var(--space-bar) 15%, var(--space-tile)); }
+.tileBody :global(.prose) td:first-child {
+  width: 35%;
+  background: color-mix(in srgb, var(--space-bar) 45%, var(--space-tile));
+  font-weight: bold;
+}
+
+.name { margin: 0 0 8px; font-size: 18px; font-weight: bold; }
+.profile { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; }
+.profile > :first-child { flex: 0 0 auto; width: 150px; max-width: 100%; }
+.profile > div { flex: 1 1 90px; min-width: 0; }
+.profile p { margin: 0 0 10px; }
+.photo { display: block; }
+.noPhoto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  background: var(--surface-2);
+  color: var(--space-text);
+  font-size: 11px;
+  font-weight: normal;
+}
+
+.friendCount { margin: 0 0 12px; }
+.friendCount span { color: #ff0000; }
+.friends {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 14px 10px;
+  text-align: center;
+}
+.friends a { display: block; font-weight: bold; }
+.friends img, .friends a > span { width: 100%; margin-top: 4px; aspect-ratio: 1; object-fit: cover; }
+
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+/* Editor */
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 14px; }
+.fields > * { min-width: 0; overflow-wrap: anywhere; }
+.fields label input { margin-top: 4px; font-size: 16px; }
+@media (max-width: 640px) {
+  .fields { grid-template-columns: minmax(0, 1fr); }
+}
+.address { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 42px; margin-top: 4px; font-size: 16px; }
+.pictures { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.picture { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.picture img { width: 36px; height: 36px; object-fit: cover; }
+.colors { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 14px; }
+.colors label { display: inline-flex; align-items: center; gap: 6px; }
+.colors input { width: 32px; height: 28px; padding: 0; border: none; background: none; cursor: pointer; }
+.publish { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: #333333;
+  color: #ffffff;
+  font: 12px var(--sans);
+  cursor: grab;
+}
+.tools button, .tools select {
+  padding: 2px 7px;
+  background: #555555;
+  color: inherit;
+  border: none;
+  border-radius: 3px;
+  font: inherit;
+  cursor: pointer;
+}
+.tools button:disabled { opacity: 0.4; cursor: default; }
+.toolsEnd { display: flex; gap: 4px; margin-left: auto; }
+.grip { padding: 0 2px; font-size: 15px; }
+.tile[data-dragging] { opacity: 0.4; }
+.tile[data-drop] { outline: 3px dashed var(--space-link); outline-offset: 2px; }
+
+.tileDialog { width: min(960px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+.tileDialog form { padding: 16px; }
+.tileDialog [data-tab], .tileDialog textarea { min-height: 45vh; }
+.dialogTop { display: flex; gap: 8px; }

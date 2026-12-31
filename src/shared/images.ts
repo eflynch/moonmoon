@@ -9,8 +9,8 @@ export interface ImageInfo extends UploadedImage {
   size: number;
   uploadedAt: string;
   uploadedBy: string | null;
-  /** Pages whose current text shows this image. */
-  usedOn: { slug: string; title: string }[];
+  /** Wiki pages and spaces whose current text shows this image. */
+  usedOn: { path: string; title: string }[];
 }
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;

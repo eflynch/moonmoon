@@ -16,6 +16,7 @@ export function HouseLayout() {
       </main>
       <footer className={styles.footer}>
         <Link to="/house/wiki">Directory</Link>
+        <Link to="/house/my-space">Your space</Link>
         <Link to="/house/username">Your username</Link>
       </footer>
     </HouseProvider>
@@ -41,6 +42,7 @@ function Header() {
             Wiki
           </Link>
           <NavLink to="/house/calendar">Calendar</NavLink>
+          <Link to="/">Public site</Link>
           {links.map(({ label, url }) => (
             <a key={label} href={url} target="_blank" rel="noopener noreferrer">
               {label}

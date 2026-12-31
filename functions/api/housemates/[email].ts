@@ -1,6 +1,7 @@
 import { normalizeEmail, type RemoveHousemateResult } from '../../../src/shared/housemates';
 import { error, json, type Handler } from '../../../server/env';
 import { isAdmin, removeHousemate, signOut } from '../../../server/housemates';
+import { unpublishSpace } from '../../../server/spaces';
 
 export const onRequestDelete: Handler = async ({ env, params, data }) => {
   let email: string;
@@ -12,6 +13,8 @@ export const onRequestDelete: Handler = async ({ env, params, data }) => {
   // Keeps admins from locking themselves, or each other, out.
   if (isAdmin(env, email)) return error(400, 'Admins can’t be removed here');
   const housemates = await removeHousemate(env, email);
+  // They can't sign in to take their page down any more, so do it for them.
+  await unpublishSpace(env.DB, email);
   const result: RemoveHousemateResult = { housemates, signedOut: await signOut(env, email) };
   console.log(`${data.email} removed housemate ${email}`);
   return json(result);

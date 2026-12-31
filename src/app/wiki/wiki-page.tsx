@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import { HOME_SLUG, titleFromSlug, type Page } from '../../shared/wiki';
+import { HOME_SLUG, publicPagePath, titleFromSlug, type Page } from '../../shared/wiki';
 import { api } from '../api';
 import { fullDate, timeAgo } from '../format';
 import { useHouse } from '../house/house-context';
@@ -45,7 +45,26 @@ function ExistingPage({ page }: { page: Page }) {
   const navigate = useNavigate();
   const { refreshPages, who } = useHouse();
   const [deleting, setDeleting] = useState(false);
+  const [isPublic, setIsPublic] = useState(page.isPublic);
+  const [sharing, setSharing] = useState(false);
   const [error, setError] = useState<unknown>(null);
+
+  const togglePublic = async () => {
+    const warning =
+      `Make “${page.title}” public? Anyone on the internet will be able to read it and see its images, ` +
+      'including after later edits. The front page will link to it.';
+    if (!isPublic && !window.confirm(warning)) return;
+    setSharing(true);
+    setError(null);
+    try {
+      await api.setPagePublic(slug, !isPublic);
+      setIsPublic(!isPublic);
+      await refreshPages();
+    } catch (e) {
+      setError(e);
+    }
+    setSharing(false);
+  };
 
   const remove = async () => {
     if (!window.confirm(`Delete “${page.title}”? You can restore it later from the Directory.`)) return;
@@ -71,6 +90,9 @@ function ExistingPage({ page }: { page: Page }) {
               {deleting ? 'Deleting…' : 'Delete'}
             </button>
           )}
+          <button className="btn" onClick={togglePublic} disabled={sharing}>
+            {isPublic ? 'Make private' : 'Make public'}
+          </button>
           <Link className="btn" to={`/house/wiki/${slug}/history`}>
             History
           </Link>
@@ -82,6 +104,12 @@ function ExistingPage({ page }: { page: Page }) {
       {error !== null && <ErrorNotice error={error} />}
       <p className={styles.meta} title={fullDate(page.updatedAt)}>
         Last edited by {who(page.updatedBy)} {timeAgo(page.updatedAt)}
+        {isPublic && (
+          <>
+            {' '}
+            · <a href={publicPagePath(slug)}>Public</a>
+          </>
+        )}
       </p>
       <Markdown source={page.body} />
     </article>

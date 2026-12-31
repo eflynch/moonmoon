@@ -6,11 +6,29 @@ export interface PageSummary {
   version: number;
   updatedAt: string;
   updatedBy: string;
+  /** Whether anyone on the internet can read it. */
+  isPublic: boolean;
 }
 
 export interface Page extends PageSummary {
   body: string;
 }
+
+/** What the public site gets. Never add who edited it here: that's an email. */
+export interface PublicPageSummary {
+  slug: string;
+  title: string;
+  /** The first uploaded image on the page, or empty. */
+  image: string;
+  updatedAt: string;
+}
+
+export interface PublicPage extends PublicPageSummary {
+  body: string;
+}
+
+/** Where anyone can see a public page. */
+export const publicPagePath = (slug: string) => `/page/${slug}`;
 
 export interface RevisionSummary {
   id: number;

@@ -65,6 +65,7 @@ export function WikiIndex() {
             <li key={p.slug}>
               <Link to={`/house/wiki/${p.slug}`}>{p.title}</Link>
               <span className="muted" title={fullDate(p.updatedAt)}>
+                {p.isPublic && 'Public · '}
                 {who(p.updatedBy)} · {timeAgo(p.updatedAt)}
               </span>
             </li>

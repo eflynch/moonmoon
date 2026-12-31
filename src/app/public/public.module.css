@@ -1,0 +1,5 @@
+.main { flex: 1; display: flex; flex-direction: column; }
+.main > * { flex: 1; }
+.missing { padding: 64px 16px; text-align: center; }
+.page { width: 100%; max-width: 760px; margin: 0 auto; padding: 40px 16px 64px; }
+.page h1 { overflow-wrap: anywhere; }
