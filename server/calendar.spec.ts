@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { generateKeyPairSync, verify } from 'crypto';
 
 import { googleCalendarUrl, listEvents } from './calendar';

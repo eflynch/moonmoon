@@ -1,7 +1,7 @@
-# Cloudflare Pages project for moonmoon.fyi. Run wrangler from apps/moonmoon.
+# Cloudflare Pages project for moonmoon.fyi.
 name = "moonmoon"
 compatibility_date = "2025-11-01"
-pages_build_output_dir = "../../dist/apps/moonmoon"
+pages_build_output_dir = "dist"
 
 [vars]
 # From Zero Trust > Access controls > Applications (see README). Not secret.
@@ -16,7 +16,7 @@ ACCESS_GROUP_ID = "88bf7721-db51-40fe-b5e1-5e7b24a3b086"
 binding = "DB"
 database_name = "moonmoon"
 database_id = "ce837564-4643-4e9b-abfb-96bf020ccccd"
-# Local development uses this id, matching --d1 in project.json.
+# Local development uses this id, matching --d1 in package.json.
 preview_database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 

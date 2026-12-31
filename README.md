@@ -27,24 +27,25 @@ Saves use optimistic concurrency. The editor sends the version it started from. 
 ## Local development
 
 ```sh
-cp apps/moonmoon/.dev.vars.example apps/moonmoon/.dev.vars   # sets DEV_USER_EMAIL
-npx nx run moonmoon:db-migrate-local                          # create the local D1 database
-npx nx run moonmoon:dev                                       # API on :8788, app on http://localhost:4300
+npm install
+cp .dev.vars.example .dev.vars   # sets DEV_USER_EMAIL
+npm run db:migrate:local         # create the local D1 database
+npm run dev                      # API on :8788, app on http://localhost:4300
 ```
 
 Access doesn't exist locally. In its place, `DEV_USER_EMAIL` in `.dev.vars` signs every request in as that address. The calendar shows sample events. The People page edits a made-up list that resets when the dev server reloads. `.dev.vars` is never deployed; don't set that variable in Cloudflare.
 
-`wrangler pages dev` (4.x) doesn't take bindings from `wrangler.toml`, so the `api` target passes `--d1 DB=…` and `--r2 IMAGES=…` explicitly. The id must match `preview_database_id` in `wrangler.toml`, which is where the local migrations were applied.
+`wrangler pages dev` (4.x) doesn't take bindings from `wrangler.toml`, so the `dev:api` script passes `--d1 DB=…` and `--r2 IMAGES=…` explicitly. The id must match `preview_database_id` in `wrangler.toml`, which is where the local migrations were applied.
 
-Other targets:
+Other scripts:
 
-- `npx jest -c apps/moonmoon/jest.config.ts`: unit tests. `nx test` currently fails workspace-wide on a missing external-dependency error.
-- `npx nx run moonmoon:typecheck-functions`: type-check the API code.
+- `npm test`: unit tests.
+- `npm run typecheck`: type-check the app and the API code.
 
 ## One-time setup
 
 1. **DNS.** Add `moonmoon.fyi` to your Cloudflare account and point the registrar's nameservers at Cloudflare.
-2. **Database.** Run this from `apps/moonmoon`:
+2. **Database.** Run this:
    ```sh
    npx wrangler login
    npx wrangler d1 create moonmoon
@@ -59,7 +60,7 @@ Other targets:
    4. Copy the application's **AUD tag** and your **team domain** (`<team>.cloudflareaccess.com`) into `ACCESS_AUD` and `ACCESS_TEAM_DOMAIN` in `wrangler.toml`.
 
    The API refuses every request until both values are set.
-6. **People page.** Put your account id and the rule group's id into `CF_ACCOUNT_ID` and `ACCESS_GROUP_ID` in `wrangler.toml`. Create an API token for this account with only **Access: Groups → Edit** and **Access: Organizations → Revoke**. (If removing someone reports that they couldn't be signed out, the token needs **Access: Organizations → Edit** instead.) Then, from `apps/moonmoon`:
+6. **People page.** Put your account id and the rule group's id into `CF_ACCOUNT_ID` and `ACCESS_GROUP_ID` in `wrangler.toml`. Create an API token for this account with only **Access: Groups → Edit** and **Access: Organizations → Revoke**. (If removing someone reports that they couldn't be signed out, the token needs **Access: Organizations → Edit** instead.) Then:
    ```sh
    npx wrangler pages secret put CF_API_TOKEN --project-name moonmoon
    npx wrangler pages secret put ADMIN_EMAILS --project-name moonmoon   # comma-separated
@@ -68,7 +69,7 @@ Other targets:
    1. In [Google Cloud](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**.
    2. Under IAM & Admin → Service Accounts, create a service account. It needs no roles. Under its Keys tab, add a **JSON** key and download it. If Google says key creation is blocked, your Google organization forbids it; use a project under a personal account.
    3. In Google Calendar, open the house calendar's settings and share it with the service account's email address, with permission **See all event details**. Copy the **Calendar ID** from "Integrate calendar".
-   4. From `apps/moonmoon`:
+   4. Run:
       ```sh
       npx wrangler pages secret put GOOGLE_SERVICE_ACCOUNT_KEY --project-name moonmoon < path/to/key.json
       npx wrangler pages secret put GOOGLE_CALENDAR_ID --project-name moonmoon
@@ -89,10 +90,10 @@ Other targets:
 ## Deploy
 
 ```sh
-npx nx run moonmoon:deploy
+npm run deploy
 ```
 
-This type-checks the API, builds the app, applies any new D1 migrations to production, and runs `wrangler pages deploy`.
+This type-checks everything, builds the app, applies any new D1 migrations to production, and runs `wrangler pages deploy`.
 
 ## Ideas for later
 

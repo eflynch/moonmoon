@@ -1,0 +1,40 @@
+{
+  "name": "moonmoon",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,app \"npm:dev:api\" \"npm:dev:app\"",
+    "dev:api": "mkdir -p dist && wrangler pages dev --port 8788 --d1 DB=00000000-0000-0000-0000-000000000000 --r2 IMAGES=moonmoon-images",
+    "dev:app": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.functions.json",
+    "db:migrate:local": "wrangler d1 migrations apply moonmoon --local",
+    "db:migrate": "wrangler d1 migrations apply moonmoon --remote",
+    "deploy": "bash scripts/deploy.sh"
+  },
+  "dependencies": {
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "react-markdown": "^9.0.1",
+    "react-router-dom": "^6.30.6",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261211.1",
+    "@types/node": "^22.0.0",
+    "@types/react": "18.2.33",
+    "@types/react-dom": "18.2.14",
+    "@vitejs/plugin-react": "^5.2.0",
+    "concurrently": "^9.0.0",
+    "prettier": "^2.6.2",
+    "typescript": "~5.9",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7",
+    "wrangler": "^4.173.1"
+  }
+}

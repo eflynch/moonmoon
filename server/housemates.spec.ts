@@ -68,7 +68,7 @@ it('removes someone whatever the letter case, keeping other rules', async () => 
 });
 
 it('reports when sessions could not be ended', async () => {
-  const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   expect(await signOut(env, 'kim@example.com')).toBe(false);
   log.mockRestore();
 });
