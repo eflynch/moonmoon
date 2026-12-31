@@ -3,7 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useHouse } from '../house/house-context';
 import styles from './wiki.module.css';
 
-/** Everything in the house site: its pages, its housemates' own pages, its images and (for admins) its people. */
+/** Everything in the house site: its pages, its housemates' own pages, its files and (for admins) its people. */
 export function Directory() {
   const { isAdmin } = useHouse();
   return (
@@ -14,7 +14,7 @@ export function Directory() {
           Pages
         </NavLink>
         <NavLink to="/house/spaces">Spaces</NavLink>
-        <NavLink to="/house/images">Images</NavLink>
+        <NavLink to="/house/files">Files</NavLink>
         {isAdmin && <NavLink to="/house/people">People</NavLink>}
       </nav>
       <Outlet />

@@ -1,4 +1,4 @@
-import { error, json, type Handler } from '../../../server/env';
+import { error, type Handler } from '../../../server/env';
 import { imageHeaders, isValidImageKey } from '../../../server/images';
 
 export const onRequestGet: Handler = async ({ env, params, request }) => {
@@ -11,12 +11,4 @@ export const onRequestGet: Handler = async ({ env, params, request }) => {
     status: body ? 200 : 304,
     headers: imageHeaders(image),
   });
-};
-
-// Permanent: unlike page text, images have no history.
-export const onRequestDelete: Handler = async ({ env, params }) => {
-  const key = String(params.key);
-  if (!isValidImageKey(key)) return error(404, 'No such image');
-  await env.IMAGES.delete(key);
-  return json({ ok: true });
 };

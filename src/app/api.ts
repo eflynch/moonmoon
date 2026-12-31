@@ -1,6 +1,7 @@
 import type { CalendarResponse } from '../shared/calendar';
+import type { FileInfo } from '../shared/files';
 import type { Housemate, RemoveHousemateResult } from '../shared/housemates';
-import type { ImageInfo, UploadedImage } from '../shared/images';
+import type { UploadedImage } from '../shared/images';
 import type { HouseLink } from '../shared/links';
 import type { PublicSpace, PublicSpaceSummary, SaveSpaceRequest, Space, SpaceSummary } from '../shared/spaces';
 import type { Usernames } from '../shared/usernames';
@@ -110,17 +111,17 @@ export const api = {
   getPublicSpace: (slug: string) => orNull(request<PublicSpace>(`/open/spaces/${encodeURIComponent(slug)}`)),
   getCalendar: (from: Date, to: Date) =>
     request<CalendarResponse>(`/api/calendar?from=${from.toISOString()}&to=${to.toISOString()}`),
-  listImages: () => request<ImageInfo[]>('/api/images'),
-  deleteImage: (key: string) =>
-    request<{ ok: true }>(`/api/images/${encodeURIComponent(key)}`, { method: 'DELETE' }),
+  listFiles: () => request<FileInfo[]>('/api/files'),
+  deleteFile: (key: string) =>
+    request<{ ok: true }>(`/api/files/${encodeURIComponent(key)}`, { method: 'DELETE' }),
   uploadImage: (file: Blob) =>
     request<UploadedImage>('/api/images', {
       method: 'POST',
       headers: { 'content-type': file.type },
       body: file,
     }),
-  uploadSong: (file: Blob) =>
-    request<{ url: string }>('/api/audio', {
+  uploadSong: (file: Blob, name: string) =>
+    request<{ url: string }>(`/api/audio?name=${encodeURIComponent(name)}`, {
       method: 'POST',
       // Any audio type will do: browsers disagree on M4A's, so the server looks at the file.
       headers: { 'content-type': 'audio/mpeg' },

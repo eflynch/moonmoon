@@ -135,9 +135,30 @@
   white-space: pre-wrap;
 }
 
-/* Images */
-.imageFilters { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 16px; font-size: 14px; }
-.imageFilters > input { flex: 1 1 220px; max-width: 360px; }
+/* Files */
+.fileFilters { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 16px; font-size: 14px; }
+.fileFilters > input { flex: 1 1 220px; max-width: 360px; }
+.fileSection { margin-top: 28px; }
+.fileSection h2 { margin: 0 0 12px; font-size: 1.2rem; }
+.fileSection h2 span { font: 14px var(--sans); }
+.songList { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.songList button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  width: 100%;
+  padding: 10px 8px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.songList button:hover { background: var(--surface-2); }
+.songList button span { font-size: 14px; }
+.songName { font-size: 16px; overflow-wrap: anywhere; }
 .imageGrid {
   list-style: none;
   margin: 0;
@@ -170,6 +191,7 @@
 }
 .imageDialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .imageDetails { display: flex; flex-direction: column; gap: 12px; padding: 16px; font-size: 14px; }
+.imageDetails audio { width: 100%; }
 .imageDetails img { max-width: 100%; max-height: 60vh; object-fit: contain; background: var(--surface-2); }
 
 /* History */

@@ -1,4 +1,4 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 
 import { Calendar } from './calendar/calendar';
 import { HouseHome } from './house/house-home';
@@ -11,7 +11,7 @@ import { PublicSpacePage } from './spaces/public-space';
 import { SpaceEdit } from './spaces/space-edit';
 import { HouseSpace, Spaces } from './spaces/spaces';
 import { Directory } from './wiki/directory';
-import { Images } from './wiki/images';
+import { Files } from './wiki/files';
 import { WikiEdit } from './wiki/wiki-edit';
 import { WikiHistory } from './wiki/wiki-history';
 import { WikiIndex } from './wiki/wiki-index';
@@ -42,7 +42,8 @@ export default function App() {
           <Route element={<Directory />}>
             <Route path="wiki" element={<WikiIndex />} />
             <Route path="spaces" element={<Spaces />} />
-            <Route path="images" element={<Images />} />
+            <Route path="files" element={<Files />} />
+            <Route path="images" element={<Navigate to="/house/files" replace />} />
             <Route path="people" element={<Housemates />} />
           </Route>
           <Route path="my-space" element={<SpaceEdit />} />

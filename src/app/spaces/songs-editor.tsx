@@ -33,8 +33,9 @@ export function SongsEditor({
     for (const file of files.slice(0, room)) {
       try {
         if (file.size > MAX_AUDIO_BYTES) throw new Error(AUDIO_TOO_BIG);
-        const { url } = await api.uploadSong(file);
-        onChange((s) => [...s, { url, title: titleFromFile(file.name) }]);
+        const title = titleFromFile(file.name);
+        const { url } = await api.uploadSong(file, title);
+        onChange((s) => [...s, { url, title }]);
       } catch (e) {
         onError(new Error(`${file.name}: ${e instanceof Error ? e.message : 'couldn’t be added'}`));
       }

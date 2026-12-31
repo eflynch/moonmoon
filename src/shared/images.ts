@@ -4,15 +4,6 @@ export interface UploadedImage {
   url: string;
 }
 
-export interface ImageInfo extends UploadedImage {
-  key: string;
-  size: number;
-  uploadedAt: string;
-  uploadedBy: string | null;
-  /** Wiki pages and spaces whose current text shows this image. */
-  usedOn: { path: string; title: string }[];
-}
-
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 /** Accepted types and the extension each is stored under. SVG is left out on purpose: it can carry scripts. */

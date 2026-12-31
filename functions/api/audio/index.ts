@@ -1,6 +1,7 @@
 import { AUDIO_TOO_BIG, AUDIO_TYPES, audioUrl, MAX_AUDIO_BYTES, UNSUPPORTED_AUDIO } from '../../../src/shared/audio';
 import { sniffAudio } from '../../../server/audio';
 import { error, json, type Handler } from '../../../server/env';
+import { encodeName } from '../../../server/files';
 
 // The request body is the song file itself. Songs share the images' bucket.
 export const onRequestPost: Handler = async ({ env, request, data }) => {
@@ -15,7 +16,8 @@ export const onRequestPost: Handler = async ({ env, request, data }) => {
   const key = `${crypto.randomUUID()}.${extension}`;
   await env.IMAGES.put(key, bytes, {
     httpMetadata: { contentType: AUDIO_TYPES[extension] },
-    customMetadata: { uploadedBy: data.email },
+    // The name is only for telling songs apart in the Files list.
+    customMetadata: { uploadedBy: data.email, name: encodeName(new URL(request.url).searchParams.get('name') ?? '') },
   });
   return json({ url: audioUrl(key) }, 201);
 };

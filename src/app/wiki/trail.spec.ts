@@ -24,5 +24,5 @@ describe('followTrail', () => {
 
 it('recognises edit and history screens', () => {
   expect(pageFromPath('/house/wiki/a/edit')).toEqual({ slug: 'a', view: 'edit' });
-  expect(pageFromPath('/house/images')).toBeNull();
+  expect(pageFromPath('/house/files')).toBeNull();
 });

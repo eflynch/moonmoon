@@ -10,7 +10,7 @@ House website for the Moon Moon Farm co-op.
 | `/house` | House home: the wiki's `home` page + recent changes | Housemates |
 | `/house/wiki` | Wiki index, `/house/wiki/:slug`, `…/edit`, `…/history` | Housemates |
 | `/house/calendar` | The house's Google Calendar, view-only | Housemates |
-| `/house/images` | Every uploaded image, where it's used, and a delete button | Housemates |
+| `/house/files` | Every uploaded image and song, where it's used, and a delete button | Housemates |
 | `/house/spaces` | Every housemate's own page ("space"), public or not | Housemates |
 | `/house/my-space` | Edit your own space: tiles, pictures, colours, and whether it's public | Housemates |
 | `/house/username` | Pick your username: the name on your edits and the address of your space | Housemates |
@@ -22,7 +22,7 @@ Everything runs on Cloudflare:
 
 - **Pages** hosts the static React build and runs `functions/` as the API.
 - **D1** (SQLite) stores the wiki: `pages` holds the current text, `revisions` keeps every saved version. `usernames` maps each email to the name its owner picked; edits are stored by email, so a new name shows on old edits too. `spaces` holds each housemate's own page (its tiles and colours as JSON), without history. The schema is in `migrations/`.
-- **R2** stores images added to wiki pages, and spaces' images and songs, in the `moonmoon-images` bucket. They are served through `/api/images/*`, so only housemates can see them. Songs are MP3s or M4As served through `/api/audio/*`, and are deleted when their owner takes them off their space. Keep the bucket itself private. Deleting an image is permanent; old revisions that used it show a broken image.
+- **R2** stores images added to wiki pages, and spaces' images and songs, in the `moonmoon-images` bucket. They are served through `/api/images/*`, so only housemates can see them. Songs are MP3s or M4As served through `/api/audio/*`, and are deleted when their owner takes them off their space. Files that were uploaded but never saved stay until someone deletes them at `/house/files`. Keep the bucket itself private. Deleting an image is permanent; old revisions that used it show a broken image.
 - **Access** (Zero Trust) puts a login in front of `/house*` and `/api/*`. Whoever is in the "Housemates" Access rule group is a housemate; the app has no accounts of its own. Admins (`ADMIN_EMAILS`) edit that group from `/house/people`. As a second line of defense, the API also checks the Access JWT itself (`server/access.ts`).
 
 Deleting a page keeps its revisions. Deleted pages are listed at the bottom of `/house/wiki` and can be restored from their history. The `home` page can't be deleted.

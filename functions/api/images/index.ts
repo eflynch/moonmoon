@@ -6,9 +6,7 @@ import {
   type UploadedImage,
 } from '../../../src/shared/images';
 import { error, json, type Handler } from '../../../server/env';
-import { imageUrl, listImages, sniffImageType } from '../../../server/images';
-
-export const onRequestGet: Handler = async ({ env }) => json(await listImages(env.IMAGES, env.DB));
+import { imageUrl, sniffImageType } from '../../../server/images';
 
 // The request body is the image file itself.
 export const onRequestPost: Handler = async ({ env, request, data }) => {
