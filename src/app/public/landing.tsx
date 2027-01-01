@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { GUEST_HOME } from '../../shared/guests';
@@ -9,6 +10,7 @@ import { HousemateMoon } from '../spaces/housemate-moon';
 import { spaceStyle } from '../spaces/space-view';
 import { useAsync } from '../use-async';
 import styles from './landing.module.css';
+import { matches } from './search';
 
 export function Landing() {
   return (
@@ -34,15 +36,31 @@ export function Landing() {
 /** Wiki pages and people's spaces that have been made public. */
 function PublicPages() {
   const [state] = useAsync(() => Promise.all([api.listPublicPages(), api.listPublicSpaces()]), []);
+  const [query, setQuery] = useState('');
   // The landing page is fine without these, so don't show loading or errors.
   if (state.status !== 'ready') return null;
-  const [pages, spaces] = state.value;
-  if (pages.length + spaces.length === 0) return null;
+  const [pages, publicSpaces] = state.value;
+  if (pages.length + publicSpaces.length === 0) return null;
+  const foundPages = pages.filter((p) => matches(query, p.title));
+  const foundSpaces = publicSpaces.filter((s) => matches(query, s.name, s.slug, s.mood));
   return (
     <section className={styles.publicPages} aria-labelledby="public-pages">
-      <h2 id="public-pages">Public pages</h2>
+      <div className={styles.heading}>
+        <h2 id="public-pages">Public pages</h2>
+        <input
+          className={styles.search}
+          type="search"
+          placeholder="Search"
+          aria-label="Search public pages"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
+      <p className={styles.noneFound} role="status">
+        {foundPages.length + foundSpaces.length === 0 && `Nothing matches “${query.trim()}”.`}
+      </p>
       <ul>
-        {pages.map(({ slug, title, image }) => (
+        {foundPages.map(({ slug, title, image }) => (
           <li key={`page/${slug}`}>
             <Link className={`${styles.card} ${styles.wikiCard}`} to={publicPagePath(slug)}>
               {image && <img src={image} alt="" loading="lazy" />}
@@ -50,7 +68,7 @@ function PublicPages() {
             </Link>
           </li>
         ))}
-        {spaces.map((space) => (
+        {foundSpaces.map((space) => (
           <li key={`space/${space.slug}`}>
             <SpaceCard space={space} />
           </li>

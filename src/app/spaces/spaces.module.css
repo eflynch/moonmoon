@@ -209,10 +209,10 @@
 .marked > .photo { width: 100%; }
 .moon {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
-  width: 18px;
-  height: 18px;
+  right: var(--moon-inset, 6px);
+  bottom: var(--moon-inset, 6px);
+  width: var(--moon-size, 18px);
+  height: var(--moon-size, 18px);
   border-radius: 50%;
   background: rgba(29, 36, 51, 0.6);
   color: #e9c46a;
