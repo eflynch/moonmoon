@@ -3,6 +3,7 @@ import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { COLOR_KEYS, type PublicSpace, type PublicSpaceSummary, type SpaceColors, type Tile } from '../../shared/spaces';
 import { expandWikiLinks } from '../../shared/wiki-links';
 import { PlainMarkdown } from '../public/plain-markdown';
+import { HousemateMoon } from './housemate-moon';
 import { MusicPlayer } from './music-player';
 import styles from './spaces.module.css';
 import { tileSpans } from './tiling';
@@ -25,6 +26,7 @@ export function spaceStyle(colors: SpaceColors, backdrop = ''): CSSProperties {
 
 type ViewedSpace = Pick<PublicSpace, 'slug' | 'name' | 'mood' | 'photo' | 'backdrop' | 'colors' | 'tiles'> & {
   updatedAt?: string;
+  isHousemate: boolean;
 };
 
 export interface SpaceContext {
@@ -36,7 +38,7 @@ export interface SpaceContext {
   wikiLink?: (slug: string, label: string) => string;
 }
 
-/** A housemate's page: their tiles, in their colours. */
+/** Someone's page: their tiles, in their colours. */
 export function SpaceView({
   tileTools,
   tileProps,
@@ -104,14 +106,17 @@ function Profile({ space }: { space: ViewedSpace }) {
     <>
       <h1 className={styles.name}>{space.name || 'Your name'}</h1>
       <div className={styles.profile}>
-        <Photo url={space.photo} />
+        <span className={styles.marked}>
+          <Photo url={space.photo} />
+          {space.isHousemate && <HousemateMoon />}
+        </span>
         <div>
           {space.mood && (
             <p>
               <b>Mood:</b> {space.mood}
             </p>
           )}
-          <p>Moon Moon Farm</p>
+          {space.isHousemate && <p>Moon Moon Farm</p>}
           {space.updatedAt && (
             <p>
               Last updated:

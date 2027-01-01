@@ -67,6 +67,7 @@ export function GuestSpaceEdit() {
     <SpaceEditor
       space={state.value}
       username={me.username}
+      isHousemate={false}
       friends={spaces.filter((s) => s.slug !== slug)}
       friendPath={spacePath}
       wikiLink={wikiLink}

@@ -16,6 +16,23 @@ export interface InviteStatus {
   full: boolean;
 }
 
+/** A guest, as admins see them. */
+export interface GuestInfo {
+  email: string;
+  /** Null for people who moved out of the house. */
+  invitedBy: string | null;
+  /** Whether they've ever signed in. */
+  seen: boolean;
+  /** Removed guests can't sign in, but can be restored. */
+  removed: boolean;
+  /** Where their space is; null unless it's public. */
+  publicSpace: string | null;
+}
+
+/** What admins can do to a guest. */
+export const GUEST_ACTIONS = ['remove', 'restore', 'unpublish'] as const;
+export type GuestAction = typeof GUEST_ACTIONS[number];
+
 /** Who a guest is, to themselves. */
 export interface GuestMe {
   email: string;

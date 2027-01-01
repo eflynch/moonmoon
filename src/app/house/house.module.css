@@ -125,6 +125,9 @@
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
+.housemates h2 { margin: 40px 0 4px; }
+.housemates li { padding: 8px 0; }
+.guestActions { display: flex; flex-shrink: 0; gap: 8px; }
 .addHousemate { display: flex; gap: 8px; margin: 20px 0 16px; }
 
 /* Username */

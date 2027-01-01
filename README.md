@@ -6,16 +6,16 @@ House website for the Moon Moon Farm co-op.
 | --- | --- | --- |
 | `/` | Public landing page (`src/app/public/landing.tsx`) | Everyone |
 | `/page/:slug` | A wiki page that a housemate made public | Everyone |
-| `/space/:username` | A housemate's own page, if they made it public | Everyone |
+| `/space/:username` | Someone's own page, if they made it public | Everyone |
 | `/house` | House home: the wiki's `home` page + recent changes | Housemates |
 | `/house/wiki` | Wiki index, `/house/wiki/:slug`, `…/edit`, `…/history` | Housemates |
 | `/house/calendar` | The house's Google Calendar, view-only | Housemates |
 | `/house/files` | Every uploaded image and song, where it's used, and a delete button | Housemates |
-| `/house/spaces` | Every housemate's own page ("space"), public or not | Housemates |
+| `/house/spaces` | Every housemate's own page ("space"), public or not, and guests' public ones | Housemates |
 | `/house/my-space` | Edit your own space: tiles, pictures, colours, and whether it's public | Housemates |
 | `/house/username` | Pick your username: the name on your edits and the address of your space | Housemates |
 | `/house/invite`, `/myspace/invite` | Use your one invite, or cancel it | Housemates, guests |
-| `/house/people` | Add and remove the people who can sign in | Admins |
+| `/house/people` | Add and remove housemates; remove, restore and unpublish guests | Admins |
 | `/api/*` | House API (Pages Functions in `functions/`) | Housemates |
 | `/myspace` | Your own space, and editing it, for people outside the house | Guests |
 | `/guest-api/*` | API for guests: their own space, username and files | Guests |
@@ -34,9 +34,9 @@ Wiki pages are private to the house until a housemate presses "Make public" on o
 
 `[[username]]` links to that housemate's space, in wiki pages and in spaces. A wiki page with the same name comes first.
 
-Spaces are private to the house until their owner ticks "Show on the public site"; then the landing page links to them. `/open/*` is deliberately outside Access, so its code must only return public pages and spaces, and never emails. It serves an uploaded image only if one of those uses it, and strips the metadata (such as GPS location) from JPEGs. Songs work the same way. Removing a housemate at `/house/people` takes their space off the public site; removing them in the Cloudflare dashboard doesn't.
+Spaces are private to the house until their owner ticks "Show on the public site"; then the landing page links to them. `/open/*` is deliberately outside Access, so its code must only return public pages and spaces, and never emails. It serves an uploaded image only if one of those uses it, and strips the metadata (such as GPS location) from JPEGs. Songs work the same way. Housemates have a small moon on their picture, there and on the landing page.
 
-Guests are people outside the house who can have a space and nothing else. Only they can see their space until they publish it. They can store up to 200 MB, and files they stop using are deleted when they next save. Everyone, housemate or guest, can invite one guest, ever. Until that person first signs in, the invite can be cancelled and used again. There can be 30 guests (`MAX_GUESTS`), counting those who haven't signed in yet. Adding a guest at `/house/people` makes them a housemate.
+Guests are people outside the house who can have a space and nothing else. Only they can see their space until they publish it. They can store up to 200 MB, and files they stop using are deleted when they next save. Everyone, housemate or guest, can invite one guest, ever. Until that person first signs in, the invite can be cancelled and used again. There can be 30 guests (`MAX_GUESTS`), counting those who haven't signed in yet. Adding a guest at `/house/people` makes them a housemate. Removing a housemate there makes them a guest, even if there are 30, and leaves their space as it was; but while it's unpublished, housemates can't see it any more. Removing a guest unpublishes their space and stops them signing in, but doesn't affect whoever they invited or give anyone an invite back.
 
 Saves use optimistic concurrency. The editor sends the version it started from. If someone saved in the meantime, the API answers `409`, and the editor shows the other person's text so you can merge by hand.
 
@@ -104,7 +104,7 @@ Other scripts:
    Keep the links out of git: anyone with the Spliit link can open the group. (Spliit doesn't allow being embedded in other sites.)
 10. Deploy (below). Then check Workers & Pages → moonmoon → Settings → Bindings: there should be `DB` and `IMAGES` bindings and the two `ACCESS_*` variables.
 
-**Adding or removing a housemate:** an admin does it at `/house/people`; removing someone also ends their sessions. Editing the rule group in the Cloudflare dashboard works too, except for someone with a row in the `guests` table: the house API refuses them until that row is gone.
+**Adding or removing a housemate:** an admin does it at `/house/people`; someone who's removed becomes a guest, and can be removed as a guest too. Adding someone to the rule group in the Cloudflare dashboard works too, except for someone with a row in the `guests` table: the house API refuses them until that row is gone. Don't remove people there: they'd keep their moon and public space with no way to change them.
 
 **Changing who is an admin:** set the `ADMIN_EMAILS` secret again and redeploy. An admin must also be in the rule group to sign in.
 

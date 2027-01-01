@@ -6,10 +6,11 @@ export interface Housemate {
   admin: boolean;
 }
 
+/** Someone who's removed from the house becomes a guest. */
 export interface RemoveHousemateResult {
   housemates: Housemate[];
-  /** False if they're off the list but may stay signed in until their session expires. */
-  signedOut: boolean;
+  /** False if Cloudflare hasn't been told yet that they may sign in as a guest. */
+  guestReady: boolean;
 }
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();

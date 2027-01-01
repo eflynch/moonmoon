@@ -22,7 +22,7 @@ export interface Song {
 
 export interface Tile {
   id: string;
-  /** profile: photo and mood. friends: other housemates' spaces. image: one picture. music: songs to play. text: whatever `body` says. */
+  /** profile: photo and mood. friends: other people's spaces. image: one picture. music: songs to play. text: whatever `body` says. */
   kind: 'profile' | 'friends' | 'image' | 'music' | 'text';
   width: TileWidth;
   title: string;
@@ -44,6 +44,8 @@ export interface PublicSpaceSummary {
   photo: string;
   colors: SpaceColors;
   updatedAt: string;
+  /** Whether they live here, rather than being a guest. */
+  isHousemate: boolean;
 }
 
 export interface PublicSpace extends PublicSpaceSummary {
@@ -59,7 +61,7 @@ export interface SpaceSummary extends PublicSpaceSummary {
 
 export type Space = SpaceSummary & PublicSpace;
 
-export type SaveSpaceRequest = Omit<Space, 'email' | 'slug' | 'updatedAt'>;
+export type SaveSpaceRequest = Omit<Space, 'email' | 'slug' | 'updatedAt' | 'isHousemate'>;
 
 export const MAX_SPACE_NAME_LENGTH = 60;
 export const MAX_MOOD_LENGTH = 140;

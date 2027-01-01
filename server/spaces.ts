@@ -13,6 +13,7 @@ interface SummaryRow {
   photo: string;
   colors: string;
   is_public: number;
+  is_housemate: number;
   updated_at: string;
 }
 
@@ -21,12 +22,14 @@ interface SpaceRow extends SummaryRow {
   tiles: string;
 }
 
-const SUMMARY_COLUMNS = 'email, username, name, mood, photo, colors, is_public, spaces.updated_at';
+const NOT_A_GUEST = 'email NOT IN (SELECT email FROM guests)';
+const SUMMARY_COLUMNS =
+  `email, username, name, mood, photo, colors, is_public, spaces.updated_at, ${NOT_A_GUEST} AS is_housemate`;
 // Nobody can make a space without a username, so this leaves none out.
 const FROM = 'FROM spaces JOIN usernames USING (email)';
 
 // A guest's space is nobody else's business until they publish it.
-const HOUSE_MAY_SEE = '(is_public = 1 OR email NOT IN (SELECT email FROM guests))';
+const HOUSE_MAY_SEE = `(is_public = 1 OR ${NOT_A_GUEST})`;
 
 const toSummary = (r: SummaryRow): SpaceSummary => ({
   slug: usernameSlug(r.username),
@@ -35,6 +38,7 @@ const toSummary = (r: SummaryRow): SpaceSummary => ({
   photo: r.photo,
   colors: JSON.parse(r.colors),
   updatedAt: r.updated_at,
+  isHousemate: r.is_housemate === 1,
   email: r.email,
   isPublic: r.is_public === 1,
 });
@@ -108,6 +112,7 @@ const toPublicSummary = (r: SummaryRow): PublicSpaceSummary => ({
   photo: publicImageUrls(r.photo, openPath(usernameSlug(r.username))),
   colors: JSON.parse(r.colors),
   updatedAt: r.updated_at,
+  isHousemate: r.is_housemate === 1,
 });
 
 export async function listPublicSpaces(db: D1Database): Promise<PublicSpaceSummary[]> {

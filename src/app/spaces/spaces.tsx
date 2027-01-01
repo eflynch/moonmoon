@@ -10,7 +10,7 @@ import wiki from '../wiki/wiki.module.css';
 import { SpaceView } from './space-view';
 import styles from './spaces.module.css';
 
-/** Every housemate's own page, public or not. */
+/** Every housemate's own page, public or not, and guests' public ones. */
 export function Spaces() {
   const { email } = useHouse();
   const [state] = useAsync(api.listSpaces, []);

@@ -1,6 +1,6 @@
 import type { CalendarResponse } from '../shared/calendar';
 import type { FileInfo } from '../shared/files';
-import type { GuestMe, InviteStatus } from '../shared/guests';
+import type { GuestAction, GuestInfo, GuestMe, InviteStatus } from '../shared/guests';
 import type { Housemate, RemoveHousemateResult } from '../shared/housemates';
 import type { UploadedImage } from '../shared/images';
 import type { HouseLink } from '../shared/links';
@@ -104,6 +104,13 @@ export const api = {
     }),
   removeHousemate: (email: string) =>
     request<RemoveHousemateResult>(`/api/housemates/${encodeURIComponent(email)}`, { method: 'DELETE' }),
+  listGuests: () => request<GuestInfo[]>('/api/guests'),
+  changeGuest: (email: string, action: GuestAction) =>
+    request<GuestInfo[]>(`/api/guests/${encodeURIComponent(email)}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action }),
+    }),
   listPages: () => request<PageSummary[]>('/api/pages'),
   /** Resolves to null if the page doesn't exist yet. */
   getPage: (slug: string) => orNull(request<Page>(page(slug))),

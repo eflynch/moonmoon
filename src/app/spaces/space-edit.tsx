@@ -33,6 +33,7 @@ export function SpaceEdit() {
     <SpaceEditor
       space={space}
       username={username}
+      isHousemate
       friends={spaces.filter((s) => s.email !== email)}
       friendPath={houseSpacePath}
       wikiLink={wikiLink}

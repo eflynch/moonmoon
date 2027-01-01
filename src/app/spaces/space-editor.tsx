@@ -44,6 +44,7 @@ const KIND_LABELS: Record<Tile['kind'], string> = { profile: 'Profile', friends:
 export function SpaceEditor({
   space,
   username,
+  isHousemate,
   friends,
   friendPath,
   wikiLink,
@@ -57,6 +58,7 @@ export function SpaceEditor({
   /** Null until they make one. */
   space: Space | null;
   username: string;
+  isHousemate: boolean;
   /** The other spaces its owner can see. */
   friends: PublicSpaceSummary[];
   friendPath: (slug: string) => string;
@@ -134,7 +136,7 @@ export function SpaceEditor({
   };
 
   const context: SpaceContext = {
-    space: { ...draft, slug: usernameSlug(username), updatedAt: space?.updatedAt },
+    space: { ...draft, slug: usernameSlug(username), updatedAt: space?.updatedAt, isHousemate },
     friends,
     friendPath,
     wikiLink,

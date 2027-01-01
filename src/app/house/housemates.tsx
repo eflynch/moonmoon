@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
 
+import { GUEST_HOME } from '../../shared/guests';
 import { isValidEmail, normalizeEmail, type Housemate } from '../../shared/housemates';
 import { api } from '../api';
 import { useAsync } from '../use-async';
+import { GuestList } from './guests';
 import { useHouse } from './house-context';
 import { ErrorNotice } from './house-layout';
 import styles from './house.module.css';
@@ -19,6 +21,8 @@ function HousemateList() {
   const { email: me, usernames } = useHouse();
   const [state] = useAsync(api.listHousemates, []);
   const [updated, setUpdated] = useState<Housemate[] | null>(null);
+  // Changes when guests may have, to load them again.
+  const [guestsVersion, setGuestsVersion] = useState(0);
   const [newEmail, setNewEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -37,6 +41,7 @@ function HousemateList() {
     } catch (e) {
       setError(e);
     }
+    setGuestsVersion((v) => v + 1);
     setBusy(false);
   };
 
@@ -52,13 +57,13 @@ function HousemateList() {
   };
 
   const remove = (target: string) => {
-    if (!window.confirm(`Remove ${target}? They won’t be able to sign in any more.`)) return;
+    if (!window.confirm(`Take ${target} out of the house? They’ll become a guest: they keep their space, but can’t see anything of the house’s. You can remove them as a guest too afterwards.`)) return;
     run(async () => {
       const result = await api.removeHousemate(target);
       setUpdated(result.housemates);
-      return result.signedOut
-        ? `${target} was removed and signed out.`
-        : `${target} was removed, but couldn’t be signed out. They may keep access until their session expires; you can end it in the Cloudflare dashboard.`;
+      return result.guestReady
+        ? `${target} is now a guest. They can edit their space at ${window.location.host}${GUEST_HOME}.`
+        : `${target} is out of the house, but can’t sign in as a guest yet, as Cloudflare didn’t accept it. To try again, remove and restore them under Guests.`;
     });
   };
 
@@ -95,12 +100,14 @@ function HousemateList() {
               <span className="muted">Admin</span>
             ) : (
               <button className="btn btn-danger" onClick={() => remove(h.email)} disabled={busy}>
-                Remove
+                Move out
               </button>
             )}
           </li>
         ))}
       </ul>
+
+      <GuestList key={guestsVersion} />
     </div>
   );
 }

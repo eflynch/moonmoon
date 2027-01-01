@@ -5,6 +5,7 @@ import { spacePath, type PublicSpaceSummary } from '../../shared/spaces';
 import { publicPagePath } from '../../shared/wiki';
 import { api } from '../api';
 import { HowlingMoons } from '../moon/howling-moons';
+import { HousemateMoon } from '../spaces/housemate-moon';
 import { spaceStyle } from '../spaces/space-view';
 import { useAsync } from '../use-async';
 import styles from './landing.module.css';
@@ -30,7 +31,7 @@ export function Landing() {
   );
 }
 
-/** Wiki pages and housemates' spaces that have been made public. */
+/** Wiki pages and people's spaces that have been made public. */
 function PublicPages() {
   const [state] = useAsync(() => Promise.all([api.listPublicPages(), api.listPublicSpaces()]), []);
   // The landing page is fine without these, so don't show loading or errors.
@@ -59,16 +60,19 @@ function PublicPages() {
   );
 }
 
-function SpaceCard({ space: { slug, name, mood, photo, colors } }: { space: PublicSpaceSummary }) {
+function SpaceCard({ space: { slug, name, mood, photo, colors, isHousemate } }: { space: PublicSpaceSummary }) {
   return (
     <Link className={styles.card} to={spacePath(slug)} style={spaceStyle(colors)}>
-      {photo ? (
-        <img src={photo} alt="" loading="lazy" />
-      ) : (
-        <span className={styles.initial} aria-hidden="true">
-          {Array.from(name)[0]}
-        </span>
-      )}
+      <span className={styles.picture}>
+        {photo ? (
+          <img src={photo} alt="" loading="lazy" />
+        ) : (
+          <span className={styles.initial} aria-hidden="true">
+            {Array.from(name)[0]}
+          </span>
+        )}
+        {isHousemate && <HousemateMoon />}
+      </span>
       <span className={styles.cardText}>
         <strong>{name}</strong>
         {mood && <span className={styles.mood}>{mood}</span>}
