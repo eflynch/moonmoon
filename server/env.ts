@@ -4,8 +4,10 @@ export interface Env {
   IMAGES: R2Bucket;
   /** Zero Trust team domain, e.g. "moonmoon.cloudflareaccess.com". */
   ACCESS_TEAM_DOMAIN?: string;
-  /** Application Audience (AUD) tag of the Access application. */
+  /** Application Audience (AUD) tag of the housemates' Access application. */
   ACCESS_AUD?: string;
+  /** The same for the guests' application. */
+  ACCESS_GUEST_AUD?: string;
   /** Secret: comma-separated emails of the housemates who manage the housemate list. */
   ADMIN_EMAILS?: string;
   /** Secret: API token that can edit Access groups and revoke sessions, and nothing else. */
@@ -13,6 +15,8 @@ export interface Env {
   CF_ACCOUNT_ID?: string;
   /** The Access rule group that lists the housemates. */
   ACCESS_GROUP_ID?: string;
+  /** The one that lists the guests. The site overwrites its include rules. */
+  ACCESS_GUEST_GROUP_ID?: string;
   /** Secret: the JSON key of the Google service account the house calendar is shared with. */
   GOOGLE_SERVICE_ACCOUNT_KEY?: string;
   /** Secret, since it can be someone's email address. */

@@ -16,6 +16,7 @@ House website for the Moon Moon Farm co-op.
 | `/house/username` | Pick your username: the name on your edits and the address of your space | Housemates |
 | `/house/people` | Add and remove the people who can sign in | Admins |
 | `/api/*` | House API (Pages Functions in `functions/`) | Housemates |
+| `/guest-api/*` | API for guests: people outside the house who may have a space (in progress) | Guests |
 | `/open/*` | Read-only API for public pages and spaces | Everyone |
 
 Everything runs on Cloudflare:
@@ -44,7 +45,7 @@ npm run db:migrate:local         # create the local D1 database
 npm run dev                      # API on :8788, app on http://localhost:4300
 ```
 
-Access doesn't exist locally. In its place, `DEV_USER_EMAIL` in `.dev.vars` signs every request in as that address. The calendar shows sample events. The People page edits a made-up list that resets when the dev server reloads. `.dev.vars` is never deployed; don't set that variable in Cloudflare.
+Access doesn't exist locally. In its place, `DEV_USER_EMAIL` in `.dev.vars` signs every request in as that address. The calendar shows sample events. The People page edits a made-up list that resets when the dev server reloads. To be a guest instead, add a row for that address to the local `guests` table; `/api` then refuses it and `/guest-api` accepts it. `.dev.vars` is never deployed; don't set that variable in Cloudflare.
 
 `wrangler pages dev` (4.x) doesn't take bindings from `wrangler.toml`, so the `dev:api` script passes `--d1 DB=…` and `--r2 IMAGES=…` explicitly. The id must match `preview_database_id` in `wrangler.toml`, which is where the local migrations were applied.
 
@@ -76,7 +77,12 @@ Other scripts:
    npx wrangler pages secret put CF_API_TOKEN --project-name moonmoon
    npx wrangler pages secret put ADMIN_EMAILS --project-name moonmoon   # comma-separated
    ```
-7. **Calendar** (optional; the site works without it).
+7. **Guests** (optional; the site works without them). In Zero Trust:
+   1. Create a rule group named "Guests" with the Include rule "Emails", listing an admin. The site replaces this group's Include rules with its own guest list plus the admins, so don't edit them by hand.
+   2. Add a second **Self-hosted** application named "Moon Moon Farm guests" with these destinations: `moonmoon.fyi/myspace`, `moonmoon.fyi/myspace/*` and `moonmoon.fyi/guest-api/*`. Give it an **Allow** policy whose only Include rule is the "Guests" group. Never add that group to the house application.
+   3. Put the new application's AUD tag and the new group's id into `ACCESS_GUEST_AUD` and `ACCESS_GUEST_GROUP_ID` in `wrangler.toml`.
+   4. Turn on seat expiration. Guests use up the plan's seats too, and when those run out nobody new can sign in, housemates included.
+8. **Calendar** (optional; the site works without it).
    1. In [Google Cloud](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**.
    2. Under IAM & Admin → Service Accounts, create a service account. It needs no roles. Under its Keys tab, add a **JSON** key and download it. If Google says key creation is blocked, your Google organization forbids it; use a project under a personal account.
    3. In Google Calendar, open the house calendar's settings and share it with the service account's email address, with permission **See all event details**. Copy the **Calendar ID** from "Integrate calendar".
@@ -86,15 +92,15 @@ Other scripts:
       npx wrangler pages secret put GOOGLE_CALENDAR_ID --project-name moonmoon
       ```
       Then delete the downloaded key file. Never commit it.
-8. **Links in the navbar** (optional). Each appears once its secret is set. Run these and paste the link when asked:
+9. **Links in the navbar** (optional). Each appears once its secret is set. Run these and paste the link when asked:
    ```sh
    npx wrangler pages secret put EXPENSES_URL --project-name moonmoon   # the house's Spliit group
    npx wrangler pages secret put DRIVE_URL --project-name moonmoon      # the shared Google Drive folder
    ```
    Keep the links out of git: anyone with the Spliit link can open the group. (Spliit doesn't allow being embedded in other sites.)
-9. Deploy (below). Then check Workers & Pages → moonmoon → Settings → Bindings: there should be `DB` and `IMAGES` bindings and the two `ACCESS_*` variables.
+10. Deploy (below). Then check Workers & Pages → moonmoon → Settings → Bindings: there should be `DB` and `IMAGES` bindings and the two `ACCESS_*` variables.
 
-**Adding or removing a housemate:** an admin does it at `/house/people`; removing someone also ends their sessions. Editing the rule group in the Cloudflare dashboard works too.
+**Adding or removing a housemate:** an admin does it at `/house/people`; removing someone also ends their sessions. Editing the rule group in the Cloudflare dashboard works too, except for someone with a row in the `guests` table: the house API refuses them until that row is gone.
 
 **Changing who is an admin:** set the `ADMIN_EMAILS` secret again and redeploy. An admin must also be in the rule group to sign in.
 

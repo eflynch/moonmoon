@@ -21,18 +21,19 @@ export function adminEmails(env: Env): Set<string> {
 export const isAdmin = (env: Env, email: string) => adminEmails(env).has(normalizeEmail(email));
 
 export class NotConfiguredError extends Error {}
+const NOT_SET_UP = 'Managing people isn’t set up yet. See the README.';
 
 // Local development has no Cloudflare group, so it edits this list instead.
 // It resets when the dev server reloads.
 let devGroup: AccessGroup | null = null;
 
-function usesDevGroup(env: Env): boolean {
+export function usesDevGroup(env: Env): boolean {
   return !!env.DEV_USER_EMAIL && !env.CF_API_TOKEN;
 }
 
 async function cloudflare<T>(env: Env, method: string, path: string, body?: unknown): Promise<T> {
-  if (!env.CF_API_TOKEN || !env.CF_ACCOUNT_ID || !env.ACCESS_GROUP_ID) {
-    throw new NotConfiguredError('Managing people isn’t set up yet. See the README.');
+  if (!env.CF_API_TOKEN || !env.CF_ACCOUNT_ID) {
+    throw new NotConfiguredError(NOT_SET_UP);
   }
   const res = await fetch(
     `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/access/${path}`,
@@ -53,7 +54,13 @@ async function cloudflare<T>(env: Env, method: string, path: string, body?: unkn
   return data.result as T;
 }
 
-async function readGroup(env: Env): Promise<AccessGroup> {
+/** The rule group that lists the housemates. */
+function housematesGroup(env: Env): string {
+  if (!env.ACCESS_GROUP_ID && !usesDevGroup(env)) throw new NotConfiguredError(NOT_SET_UP);
+  return env.ACCESS_GROUP_ID ?? '';
+}
+
+export async function readGroup(env: Env, id: string): Promise<AccessGroup> {
   if (usesDevGroup(env)) {
     devGroup ??= {
       name: 'Housemates (dev)',
@@ -61,18 +68,18 @@ async function readGroup(env: Env): Promise<AccessGroup> {
     };
     return devGroup;
   }
-  return cloudflare<AccessGroup>(env, 'GET', `groups/${env.ACCESS_GROUP_ID}`);
+  return cloudflare<AccessGroup>(env, 'GET', `groups/${id}`);
 }
 
-async function writeInclude(env: Env, group: AccessGroup, include: Rule[]): Promise<void> {
+export async function writeInclude(env: Env, id: string, group: AccessGroup, include: Rule[]): Promise<void> {
   // PUT replaces the whole group, so send back everything we aren't changing.
   const { name, exclude = [], require = [], is_default } = group;
   const next: AccessGroup = { name, include, exclude, require, is_default };
   if (usesDevGroup(env)) devGroup = next;
-  else await cloudflare(env, 'PUT', `groups/${env.ACCESS_GROUP_ID}`, next);
+  else await cloudflare(env, 'PUT', `groups/${id}`, next);
 }
 
-const emailRule = (email: string): Rule => ({ email: { email } });
+export const emailRule = (email: string): Rule => ({ email: { email } });
 
 /** The address in an "Emails" rule; null for any other kind of rule. */
 function ruleEmail(rule: Rule): string | null {
@@ -86,21 +93,23 @@ function toHousemates(env: Env, include: Rule[]): Housemate[] {
 }
 
 export async function listHousemates(env: Env): Promise<Housemate[]> {
-  return toHousemates(env, (await readGroup(env)).include);
+  return toHousemates(env, (await readGroup(env, housematesGroup(env))).include);
 }
 
 export async function addHousemate(env: Env, email: string): Promise<Housemate[]> {
-  const group = await readGroup(env);
+  const id = housematesGroup(env);
+  const group = await readGroup(env, id);
   if (group.include.some((r) => ruleEmail(r) === email)) return toHousemates(env, group.include);
   const include = [...group.include, emailRule(email)];
-  await writeInclude(env, group, include);
+  await writeInclude(env, id, group, include);
   return toHousemates(env, include);
 }
 
 export async function removeHousemate(env: Env, email: string): Promise<Housemate[]> {
-  const group = await readGroup(env);
+  const id = housematesGroup(env);
+  const group = await readGroup(env, id);
   const include = group.include.filter((r) => ruleEmail(r) !== email);
-  if (include.length !== group.include.length) await writeInclude(env, group, include);
+  if (include.length !== group.include.length) await writeInclude(env, id, group, include);
   return toHousemates(env, include);
 }
 

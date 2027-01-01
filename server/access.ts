@@ -98,19 +98,22 @@ function cookie(request: Request, name: string): string | null {
   return null;
 }
 
-/** Returns the signed-in housemate's email, or null if the request isn't authenticated. */
-export async function authenticate(request: Request, env: Env): Promise<string | null> {
+/**
+ * Returns the email of whoever is signed in to the Access application with this AUD tag, or null if nobody is.
+ * Housemates and guests have separate applications, so a sign-in to one is no good for the other.
+ */
+export async function authenticate(request: Request, env: Env, aud: string | undefined): Promise<string | null> {
   if (env.DEV_USER_EMAIL) return env.DEV_USER_EMAIL;
 
-  if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) {
+  if (!env.ACCESS_TEAM_DOMAIN || !aud) {
     // Fail closed: without Access configured there is no way to know who this is.
-    throw new Error('ACCESS_TEAM_DOMAIN and ACCESS_AUD must be configured');
+    throw new Error('ACCESS_TEAM_DOMAIN and the AUD tag must be configured');
   }
   const token =
     request.headers.get('cf-access-jwt-assertion') ?? cookie(request, 'CF_Authorization');
   if (!token) return null;
   try {
-    const claims = await verifyAccessJwt(token, env.ACCESS_TEAM_DOMAIN, env.ACCESS_AUD);
+    const claims = await verifyAccessJwt(token, env.ACCESS_TEAM_DOMAIN, aud);
     return claims?.email?.toLowerCase() ?? null;
   } catch (e) {
     console.error('Access JWT verification failed', e);
