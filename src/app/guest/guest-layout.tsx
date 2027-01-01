@@ -42,7 +42,10 @@ export function GuestLayout() {
             Moon Moon Farm
           </Link>
           <nav className={house.nav}>
-            <NavLink to={GUEST_HOME}>Your space</NavLink>
+            <NavLink to={GUEST_HOME} end>
+              Your space
+            </NavLink>
+            <NavLink to={`${GUEST_HOME}/invite`}>Your invite</NavLink>
             <Link to="/">Public site</Link>
           </nav>
           <div className={house.user}>

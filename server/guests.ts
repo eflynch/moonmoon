@@ -25,6 +25,12 @@ export async function markSeen(db: D1Database, email: string, now = new Date().t
     .run();
 }
 
+/** For someone who's becoming a housemate: with a row here they'd be kept out of the house. */
+export async function forgetGuest(env: Env, email: string): Promise<void> {
+  const gone = await env.DB.prepare('DELETE FROM guests WHERE email = ?').bind(normalizeEmail(email)).run();
+  if (gone.meta.changes) await syncGuestGroup(env);
+}
+
 async function activeGuests(db: D1Database): Promise<string[]> {
   const { results } = await db
     .prepare('SELECT email FROM guests WHERE removed_at IS NULL ORDER BY email')

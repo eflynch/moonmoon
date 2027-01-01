@@ -18,6 +18,7 @@ export function HouseLayout() {
         <Link to="/house/wiki">Directory</Link>
         <Link to="/house/my-space">Your space</Link>
         <Link to="/house/username">Your username</Link>
+        <Link to="/house/invite">Your invite</Link>
       </footer>
     </HouseProvider>
   );

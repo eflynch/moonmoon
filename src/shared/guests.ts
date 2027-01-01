@@ -5,6 +5,17 @@ export const GUEST_STORAGE_FULL =
   `You’ve used all your ${MAX_GUEST_BYTES / 1024 / 1024} MB. Remove some pictures or songs and save. ` +
   'Anything you uploaded in the last hour still counts until you save again later';
 
+/** Including those who haven't signed in yet. Cloudflare's free plan has 50 seats, which housemates need too. */
+export const MAX_GUESTS = 30;
+
+/** Everyone gets one invite ever. */
+export interface InviteStatus {
+  /** Null while they still have it. It can be cancelled while pending, that is until the person signs in. */
+  invite: { email: string; pending: boolean } | null;
+  /** Whether there's no room for another guest. */
+  full: boolean;
+}
+
 /** Who a guest is, to themselves. */
 export interface GuestMe {
   email: string;

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 
+import { GUEST_HOME } from '../../shared/guests';
 import { spacePath, type PublicSpaceSummary } from '../../shared/spaces';
 import { publicPagePath } from '../../shared/wiki';
 import { api } from '../api';
@@ -13,7 +14,8 @@ export function Landing() {
     <div className={styles.page}>
       <div className={styles.stars} aria-hidden="true" />
       <header className={styles.top}>
-        {/* A real link (not client-side routing) so the request goes through Cloudflare Access. */}
+        {/* Real links (not client-side routing) so the requests go through Cloudflare Access. */}
+        <a href={GUEST_HOME}>Guests: sign in →</a>
         <a href="/house">Housemates: sign in →</a>
       </header>
       <main className={styles.main}>

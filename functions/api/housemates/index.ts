@@ -1,5 +1,6 @@
 import { isValidEmail, normalizeEmail } from '../../../src/shared/housemates';
 import { error, json, type Handler } from '../../../server/env';
+import { forgetGuest } from '../../../server/guests';
 import { addHousemate, listHousemates } from '../../../server/housemates';
 
 export const onRequestGet: Handler = async ({ env }) => json(await listHousemates(env));
@@ -13,6 +14,7 @@ export const onRequestPost: Handler = async ({ env, request, data }) => {
   const email = typeof input?.email === 'string' ? normalizeEmail(input.email) : '';
   if (!isValidEmail(email)) return error(400, 'That doesn’t look like an email address');
   const housemates = await addHousemate(env, email);
+  await forgetGuest(env, email);
   console.log(`${data.email} added housemate ${email}`);
   return json(housemates);
 };

@@ -1,6 +1,6 @@
 import type { CalendarResponse } from '../shared/calendar';
 import type { FileInfo } from '../shared/files';
-import type { GuestMe } from '../shared/guests';
+import type { GuestMe, InviteStatus } from '../shared/guests';
 import type { Housemate, RemoveHousemateResult } from '../shared/housemates';
 import type { UploadedImage } from '../shared/images';
 import type { HouseLink } from '../shared/links';
@@ -82,6 +82,17 @@ const uploads = (base: string) => ({
     }),
 });
 
+const invites = (base: string) => ({
+  getInvite: () => request<InviteStatus>(`${base}/invite`),
+  sendInvite: (email: string) =>
+    request<InviteStatus>(`${base}/invite`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email }),
+    }),
+  cancelInvite: () => request<InviteStatus>(`${base}/invite`, { method: 'DELETE' }),
+});
+
 export const api = {
   me: () => request<{ email: string; isAdmin: boolean; links: HouseLink[] }>('/api/me'),
   listHousemates: () => request<Housemate[]>('/api/housemates'),
@@ -136,6 +147,7 @@ export const api = {
   deleteFile: (key: string) =>
     request<{ ok: true }>(`/api/files/${encodeURIComponent(key)}`, { method: 'DELETE' }),
   ...uploads('/api'),
+  ...invites('/api'),
   /** The page's history is kept, so it can be restored. */
   deletePage: (slug: string) => request<{ ok: true }>(page(slug), { method: 'DELETE' }),
   listDeletedPages: () => request<DeletedPage[]>('/api/deleted-pages'),
@@ -161,4 +173,5 @@ export const guestApi = {
       body: JSON.stringify(req),
     }),
   ...uploads('/guest-api'),
+  ...invites('/guest-api'),
 };
