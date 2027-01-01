@@ -1,3 +1,5 @@
+import { error, type Env } from './env';
+
 const KEY_RE = /^[0-9a-f-]{36}\.(?:jpg|png|gif|webp)$/;
 
 export const isValidImageKey = (key: string) => KEY_RE.test(key);
@@ -19,6 +21,18 @@ export const imageHeaders = (image: R2Object) => ({
   'cache-control': 'private, no-cache',
   etag: image.httpEtag,
 });
+
+/** Sends an image to someone who's signed in. Check first that they may see it. */
+export async function sendImage(env: Env, request: Request, key: string): Promise<Response> {
+  const image = isValidImageKey(key) ? await env.IMAGES.get(key, { onlyIf: request.headers }) : null;
+  if (!image) return error(404, 'No such image');
+  // Without a body, the browser's copy (If-None-Match) is still good.
+  const body = 'body' in image ? (image as R2ObjectBody).body : null;
+  return new Response(body, {
+    status: body ? 200 : 304,
+    headers: imageHeaders(image),
+  });
+}
 
 export const imageUrl = (key: string) => `/api/images/${key}`;
 

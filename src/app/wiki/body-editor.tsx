@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { IMAGE_TOO_BIG, IMAGE_TYPES, MAX_IMAGE_BYTES, UNSUPPORTED_IMAGE } from '../../shared/images';
-import { api, ApiError } from '../api';
+import { ApiError } from '../api';
+import { useUploads } from '../uploads';
 import styles from './wiki.module.css';
 
 /** Markdown text with a preview, and images by button, paste or drop. */
@@ -26,6 +27,7 @@ export function BodyEditor({
   preview: ReactNode;
   autoFocus?: boolean;
 }) {
+  const { uploadImage } = useUploads();
   const [tab, setTab] = useState<'write' | 'preview'>('write');
   const [uploads, setUploads] = useState(0);
   const uploading = uploads > 0;
@@ -54,7 +56,7 @@ export function BodyEditor({
       try {
         if (!(file.type in IMAGE_TYPES)) throw new ApiError(415, UNSUPPORTED_IMAGE);
         if (file.size > MAX_IMAGE_BYTES) throw new ApiError(413, IMAGE_TOO_BIG);
-        markdown = `![${alt}](${(await api.uploadImage(file)).url})`;
+        markdown = `![${alt}](${(await uploadImage(file)).url})`;
       } catch (e) {
         onError(e);
       }

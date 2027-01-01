@@ -2,7 +2,7 @@ import { useRef } from 'react';
 
 import { AUDIO_TOO_BIG, MAX_AUDIO_BYTES } from '../../shared/audio';
 import { MAX_SONG_TITLE_LENGTH, MAX_SONGS, type Song } from '../../shared/spaces';
-import { api } from '../api';
+import { useUploads } from '../uploads';
 import styles from './spaces.module.css';
 
 const titleFromFile = (name: string) =>
@@ -23,6 +23,7 @@ export function SongsEditor({
   onUploading: (uploading: boolean) => void;
   onError: (error: unknown) => void;
 }) {
+  const { uploadSong } = useUploads();
   const input = useRef<HTMLInputElement>(null);
 
   const add = async (files: File[]) => {
@@ -34,7 +35,7 @@ export function SongsEditor({
       try {
         if (file.size > MAX_AUDIO_BYTES) throw new Error(AUDIO_TOO_BIG);
         const title = titleFromFile(file.name);
-        const { url } = await api.uploadSong(file, title);
+        const { url } = await uploadSong(file, title);
         onChange((s) => [...s, { url, title }]);
       } catch (e) {
         onError(new Error(`${file.name}: ${e instanceof Error ? e.message : 'couldn’t be added'}`));

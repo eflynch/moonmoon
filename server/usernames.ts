@@ -7,6 +7,12 @@ export async function listUsernames(db: D1Database): Promise<Usernames> {
   return Object.fromEntries(results.map((r) => [r.email, r.username]));
 }
 
+/** Someone's username, or empty if they haven't picked one. */
+export async function getUsername(db: D1Database, email: string): Promise<string> {
+  const row = await db.prepare('SELECT username FROM usernames WHERE email = ?').bind(email).first<{ username: string }>();
+  return row?.username ?? '';
+}
+
 /** The email of whoever's username makes this address. */
 export async function emailFromSlug(db: D1Database, slug: string): Promise<string | null> {
   const match = Object.entries(await listUsernames(db)).find(([, name]) => usernameSlug(name) === slug);

@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 
-import { isSessionExpired } from '../api';
+import { isForbidden, isSessionExpired } from '../api';
 import { HowlingMoons } from '../moon/howling-moons';
 import { Breadcrumbs } from '../wiki/breadcrumbs';
 import { HouseProvider, useHouse } from './house-context';
@@ -63,7 +63,7 @@ function Header() {
 
 function SessionGuard() {
   const { error } = useHouse();
-  return isSessionExpired(error) ? <SessionExpired /> : <Outlet />;
+  return isSessionExpired(error) || isForbidden(error) ? <ErrorNotice error={error} /> : <Outlet />;
 }
 
 export function SessionExpired() {

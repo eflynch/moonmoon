@@ -12,8 +12,8 @@ ACCESS_AUD = "6445a96f2ab378813e9602977cc4d28472e95b05284026e5e48985d7ca092119"
 CF_ACCOUNT_ID = "72b421a8904a14fbaf78f376cad9efd4"
 ACCESS_GROUP_ID = "88bf7721-db51-40fe-b5e1-5e7b24a3b086"
 # For guests (see README). Until these are set, nobody can sign in as one.
-# ACCESS_GUEST_AUD = ""
-# ACCESS_GUEST_GROUP_ID = ""
+ACCESS_GUEST_AUD = "1b5ce7171d0e65baa1e5f9d825d289f6d22fddbf541db3b4919a5c5bdf0affbc"
+ACCESS_GUEST_GROUP_ID = "e76c0e1f-2cd8-4772-8b0b-04a2e2cd128b"
 
 [[d1_databases]]
 binding = "DB"

@@ -16,7 +16,8 @@ House website for the Moon Moon Farm co-op.
 | `/house/username` | Pick your username: the name on your edits and the address of your space | Housemates |
 | `/house/people` | Add and remove the people who can sign in | Admins |
 | `/api/*` | House API (Pages Functions in `functions/`) | Housemates |
-| `/guest-api/*` | API for guests: people outside the house who may have a space (in progress) | Guests |
+| `/myspace` | Your own space, and editing it, for people outside the house | Guests |
+| `/guest-api/*` | API for guests: their own space, username and files | Guests |
 | `/open/*` | Read-only API for public pages and spaces | Everyone |
 
 Everything runs on Cloudflare:
@@ -33,6 +34,8 @@ Wiki pages are private to the house until a housemate presses "Make public" on o
 `[[username]]` links to that housemate's space, in wiki pages and in spaces. A wiki page with the same name comes first.
 
 Spaces are private to the house until their owner ticks "Show on the public site"; then the landing page links to them. `/open/*` is deliberately outside Access, so its code must only return public pages and spaces, and never emails. It serves an uploaded image only if one of those uses it, and strips the metadata (such as GPS location) from JPEGs. Songs work the same way. Removing a housemate at `/house/people` takes their space off the public site; removing them in the Cloudflare dashboard doesn't.
+
+Guests are people outside the house who can have a space and nothing else. Only they can see their space until they publish it. They can store up to 200 MB, and files they stop using are deleted when they next save. (There's no way to invite anyone yet.)
 
 Saves use optimistic concurrency. The editor sends the version it started from. If someone saved in the meantime, the API answers `409`, and the editor shows the other person's text so you can merge by hand.
 

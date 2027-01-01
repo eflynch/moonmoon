@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { centerCrop, makeAspectCrop, ReactCrop, type PercentCrop } from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
 
-import { api } from '../api';
+import { useUploads } from '../uploads';
 import { cropImage } from './crop';
 import styles from './spaces.module.css';
 
@@ -30,6 +30,7 @@ export function ImageCropper({
   onUploading: (uploading: boolean) => void;
   onError: (error: unknown) => void;
 }) {
+  const { uploadImage } = useUploads();
   const image = useRef<HTMLImageElement>(null);
   const [crop, setCrop] = useState<PercentCrop>();
   const [matchTile, setMatchTile] = useState(true);
@@ -46,7 +47,7 @@ export function ImageCropper({
     onUploading(true);
     onError(null);
     try {
-      onCropped((await api.uploadImage(await cropImage(image.current, crop))).url);
+      onCropped((await uploadImage(await cropImage(image.current, crop))).url);
     } catch (e) {
       onError(e);
       setBusy(false);

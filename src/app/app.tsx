@@ -1,6 +1,8 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 
 import { Calendar } from './calendar/calendar';
+import { GuestLayout } from './guest/guest-layout';
+import { GuestSpace, GuestSpaceEdit, GuestUsername } from './guest/guest-space';
 import { HouseHome } from './house/house-home';
 import { HouseLayout } from './house/house-layout';
 import { Housemates } from './house/housemates';
@@ -35,6 +37,11 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/page/:slug" element={<PublicWikiPage />} />
         <Route path="/space/:slug" element={<PublicSpacePage />} />
+        <Route path="/myspace" element={<GuestLayout />}>
+          <Route index element={<GuestSpace />} />
+          <Route path="edit" element={<GuestSpaceEdit />} />
+          <Route path="username" element={<GuestUsername />} />
+        </Route>
         <Route path="/house" element={<HouseLayout />}>
           <Route index element={<HouseHome />} />
           <Route path="username" element={<UsernamePage />} />

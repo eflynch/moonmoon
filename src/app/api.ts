@@ -1,5 +1,6 @@
 import type { CalendarResponse } from '../shared/calendar';
 import type { FileInfo } from '../shared/files';
+import type { GuestMe } from '../shared/guests';
 import type { Housemate, RemoveHousemateResult } from '../shared/housemates';
 import type { UploadedImage } from '../shared/images';
 import type { HouseLink } from '../shared/links';
@@ -29,6 +30,8 @@ export class ConflictError extends ApiError {
   }
 }
 
+/** They're signed in, but not as someone who may use this. */
+export const isForbidden = (e: unknown) => e instanceof ApiError && e.status === 403;
 export const isSessionExpired = (e: unknown) => e instanceof ApiError && e.status === 401;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -40,10 +43,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     throw new ApiError(0, "Couldn't reach the server. Check your connection.");
   }
-  if (res.type === 'opaqueredirect' || res.status === 401 || res.status === 403) {
+  const body = res.type === 'opaqueredirect' ? null : await res.json().catch(() => null);
+  // A 403 without a message of ours is from Access.
+  const refused = res.status === 403 && !(body as { error?: string } | null)?.error;
+  if (res.type === 'opaqueredirect' || res.status === 401 || refused) {
     throw new ApiError(401, 'Your session has expired.');
   }
-  const body = await res.json().catch(() => null);
   if (res.status === 409) throw new ConflictError((body as { current: Page | null })?.current);
   if (!res.ok) {
     const message = (body as { error?: string } | null)?.error ?? `Request failed (${res.status})`;
@@ -60,6 +65,22 @@ const orNull = <T>(result: Promise<T>): Promise<T | null> =>
   });
 
 const page = (slug: string) => `/api/pages/${encodeURIComponent(slug)}`;
+
+const uploads = (base: string) => ({
+  uploadImage: (file: Blob) =>
+    request<UploadedImage>(`${base}/images`, {
+      method: 'POST',
+      headers: { 'content-type': file.type },
+      body: file,
+    }),
+  uploadSong: (file: Blob, name: string) =>
+    request<{ url: string }>(`${base}/audio?name=${encodeURIComponent(name)}`, {
+      method: 'POST',
+      // Any audio type will do: browsers disagree on M4A's, so the server looks at the file.
+      headers: { 'content-type': 'audio/mpeg' },
+      body: file,
+    }),
+});
 
 export const api = {
   me: () => request<{ email: string; isAdmin: boolean; links: HouseLink[] }>('/api/me'),
@@ -114,22 +135,30 @@ export const api = {
   listFiles: () => request<FileInfo[]>('/api/files'),
   deleteFile: (key: string) =>
     request<{ ok: true }>(`/api/files/${encodeURIComponent(key)}`, { method: 'DELETE' }),
-  uploadImage: (file: Blob) =>
-    request<UploadedImage>('/api/images', {
-      method: 'POST',
-      headers: { 'content-type': file.type },
-      body: file,
-    }),
-  uploadSong: (file: Blob, name: string) =>
-    request<{ url: string }>(`/api/audio?name=${encodeURIComponent(name)}`, {
-      method: 'POST',
-      // Any audio type will do: browsers disagree on M4A's, so the server looks at the file.
-      headers: { 'content-type': 'audio/mpeg' },
-      body: file,
-    }),
+  ...uploads('/api'),
   /** The page's history is kept, so it can be restored. */
   deletePage: (slug: string) => request<{ ok: true }>(page(slug), { method: 'DELETE' }),
   listDeletedPages: () => request<DeletedPage[]>('/api/deleted-pages'),
   listRevisions: (slug: string) => request<RevisionSummary[]>(`${page(slug)}/revisions`),
   getRevision: (slug: string, id: number) => request<Revision>(`${page(slug)}/revisions/${id}`),
+};
+
+/** What guests use in place of the house's API. */
+export const guestApi = {
+  me: () => request<GuestMe>('/guest-api/me'),
+  setUsername: (username: string) =>
+    request<GuestMe>('/guest-api/me', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username }),
+    }),
+  /** Null until they make one. */
+  getMySpace: () => request<Space | null>('/guest-api/my-space'),
+  saveMySpace: (req: SaveSpaceRequest) =>
+    request<Space>('/guest-api/my-space', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(req),
+    }),
+  ...uploads('/guest-api'),
 };

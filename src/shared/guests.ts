@@ -1,0 +1,25 @@
+// Shared between the browser app and the Pages Functions API.
+
+export const MAX_GUEST_BYTES = 200 * 1024 * 1024;
+export const GUEST_STORAGE_FULL =
+  `You’ve used all your ${MAX_GUEST_BYTES / 1024 / 1024} MB. Remove some pictures or songs and save. ` +
+  'Anything you uploaded in the last hour still counts until you save again later';
+
+/** Who a guest is, to themselves. */
+export interface GuestMe {
+  email: string;
+  /** Empty until they pick one. */
+  username: string;
+}
+
+/** Where a guest sees their own space. */
+export const GUEST_HOME = '/myspace';
+
+// Spaces are stored with /api addresses for their files, which guests can't load. They get /guest-api ones instead.
+export const toGuestUrls = (text: string) =>
+  text.replace(/\/api\/(images|audio)\/(?=[0-9a-f-]{36}\.)/g, '/guest-api/$1/');
+const fromGuestUrls = (text: string) =>
+  text.replace(/\/guest-api\/(images|audio)\/(?=[0-9a-f-]{36}\.)/g, '/api/$1/');
+
+/** Puts a space from a guest's editor back to how spaces are stored. */
+export const storedSpace = <T>(space: T): T => JSON.parse(fromGuestUrls(JSON.stringify(space))) as T;

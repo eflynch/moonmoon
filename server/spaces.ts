@@ -25,6 +25,9 @@ const SUMMARY_COLUMNS = 'email, username, name, mood, photo, colors, is_public, 
 // Nobody can make a space without a username, so this leaves none out.
 const FROM = 'FROM spaces JOIN usernames USING (email)';
 
+// A guest's space is nobody else's business until they publish it.
+const HOUSE_MAY_SEE = '(is_public = 1 OR email NOT IN (SELECT email FROM guests))';
+
 const toSummary = (r: SummaryRow): SpaceSummary => ({
   slug: usernameSlug(r.username),
   name: r.name,
@@ -38,21 +41,24 @@ const toSummary = (r: SummaryRow): SpaceSummary => ({
 
 const toSpace = (r: SpaceRow): Space => ({ ...toSummary(r), backdrop: r.backdrop, tiles: JSON.parse(r.tiles) });
 
+/** Every space housemates may see. */
 export async function listSpaces(db: D1Database): Promise<SpaceSummary[]> {
   const { results } = await db
-    .prepare(`SELECT ${SUMMARY_COLUMNS} ${FROM} ORDER BY name COLLATE NOCASE`)
+    .prepare(`SELECT ${SUMMARY_COLUMNS} ${FROM} WHERE ${HOUSE_MAY_SEE} ORDER BY name COLLATE NOCASE`)
     .all<SummaryRow>();
   return results.map(toSummary);
 }
 
+/** A space, if housemates may see it. */
 export async function getSpace(db: D1Database, slug: string): Promise<Space | null> {
   const email = await emailFromSlug(db, slug);
-  return email === null ? null : getSpaceOf(db, email);
+  const row = email === null ? null : await getRow(db, email, HOUSE_MAY_SEE);
+  return row && toSpace(row);
 }
 
-const getRow = (db: D1Database, email: string) =>
+const getRow = (db: D1Database, email: string, condition = '1') =>
   db
-    .prepare(`SELECT ${SUMMARY_COLUMNS}, backdrop, tiles ${FROM} WHERE email = ?`)
+    .prepare(`SELECT ${SUMMARY_COLUMNS}, backdrop, tiles ${FROM} WHERE email = ? AND ${condition}`)
     .bind(email)
     .first<SpaceRow>();
 
