@@ -49,7 +49,8 @@ export function SpaceView({
   tileTools?: (tile: Tile, index: number) => ReactNode;
   tileProps?: (tile: Tile, index: number) => HTMLAttributes<HTMLElement>;
 }) {
-  const { tiles, colors, backdrop } = context.space;
+  const { colors, backdrop } = context.space;
+  const tiles = context.space.tiles.filter((t) => !t.hidden);
   const spans = tileSpans(tiles.map((t) => t.width));
   return (
     <div className={styles.space} style={spaceStyle(colors, backdrop)}>

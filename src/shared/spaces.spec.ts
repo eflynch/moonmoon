@@ -32,6 +32,13 @@ describe('validateSpace', () => {
     });
   });
 
+  it('only hides profiles', () => {
+    const tiles = [{ ...tile, kind: 'profile', hidden: true }, { ...tile, id: 'b', hidden: true }];
+    const result = validateSpace({ ...ok, tiles });
+    expect(result).toHaveProperty('tiles.0.hidden', true);
+    expect(result).not.toHaveProperty('tiles.1.hidden');
+  });
+
   it('keeps a marquee’s colours', () => {
     const marquee = { ...tile, kind: 'marquee', body: '', text: 'hi', textColor: '#ff00aa', rainbow: true };
     expect(validateSpace({ ...ok, tiles: [marquee] })).toHaveProperty('tiles.0', marquee);

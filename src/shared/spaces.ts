@@ -38,6 +38,8 @@ export interface Tile {
   kind: 'profile' | 'friends' | 'image' | 'music' | 'text' | 'countdown' | 'moon' | 'marquee' | 'links';
   width: TileWidth;
   title: string;
+  /** Only for profile tiles, which are hidden rather than removed: the front page needs what's in them. */
+  hidden?: boolean;
   /** Markdown; only for text tiles. */
   body: string;
   /** Only for image tiles. */
@@ -152,7 +154,8 @@ function validateLinks(input: unknown): WebLink[] | string {
 
 /** What the newer kinds of tile have of their own, or what's wrong with it. */
 function validateExtras(kind: Tile['kind'], input: Record<string, unknown>): Partial<Tile> | string {
-  const { friends, date, yearly, text, textColor, fillColor, rainbow, links } = input;
+  const { hidden, friends, date, yearly, text, textColor, fillColor, rainbow, links } = input;
+  if (kind === 'profile') return hidden === true ? { hidden } : {};
   if (kind === 'friends') {
     if (friends === undefined) return {};
     if (!Array.isArray(friends) || !friends.every((f) => typeof f === 'string' && /^[a-z0-9-]{1,100}$/.test(f))) {

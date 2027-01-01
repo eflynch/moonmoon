@@ -50,6 +50,15 @@ const KIND_LABELS: Record<Tile['kind'], string> = {
   profile: 'Profile',
   friends: 'Friends',
 };
+/** Hidden tiles go last, so that the others' places in the list are their places on the page. */
+const hiddenLast = (tiles: Tile[]) => [...tiles.filter((t) => !t.hidden), ...tiles.filter((t) => t.hidden)];
+
+/** Spaces from when profile tiles could be removed get theirs back, hidden. */
+const withProfile = (tiles: Tile[]): Tile[] =>
+  tiles.some((t) => t.kind === 'profile') || tiles.length >= MAX_TILES
+    ? hiddenLast(tiles)
+    : [...tiles, { id: crypto.randomUUID(), kind: 'profile', width: 2, title: '', body: '', hidden: true }];
+
 /** One of each is enough. */
 const ONLY_ONE: Tile['kind'][] = ['profile', 'friends', 'moon'];
 const NEW_TITLES: Record<Tile['kind'], string> = {
@@ -104,7 +113,7 @@ export function SpaceEditor({
     photo: space?.photo ?? '',
     backdrop: space?.backdrop ?? '',
     colors: space?.colors ?? THEMES[0].colors,
-    tiles: space?.tiles ?? STARTER_TILES,
+    tiles: withProfile(space?.tiles ?? STARTER_TILES),
     isPublic: space?.isPublic ?? false,
   }));
   const [draft, setDraft] = useState(initial);
@@ -116,7 +125,7 @@ export function SpaceEditor({
   const [error, setError] = useState<unknown>(null);
 
   const set = (change: Partial<SaveSpaceRequest>) => setDraft((d) => ({ ...d, ...change }));
-  const setTiles = (update: (tiles: Tile[]) => Tile[]) => setDraft((d) => ({ ...d, tiles: update(d.tiles) }));
+  const setTiles = (update: (tiles: Tile[]) => Tile[]) => setDraft((d) => ({ ...d, tiles: hiddenLast(update(d.tiles)) }));
   const updateTile = (id: string, update: (tile: Tile) => Tile) =>
     setTiles((tiles) => tiles.map((t) => (t.id === id ? update(t) : t)));
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
@@ -175,6 +184,8 @@ export function SpaceEditor({
     wikiLink,
   };
   const editedTile = draft.tiles.find((t) => t.id === editing);
+  const hiddenProfile = draft.tiles.find((t) => t.hidden);
+  const shownCount = draft.tiles.filter((t) => !t.hidden).length;
 
   const tools = (tile: Tile, i: number) => {
     const name = tile.title || KIND_LABELS[tile.kind];
@@ -204,7 +215,7 @@ export function SpaceEditor({
         </button>
         <button
           onClick={() => setTiles((t) => moveTile(t, tile.id, i + 1))}
-          disabled={i === draft.tiles.length - 1}
+          disabled={i === shownCount - 1}
           aria-label={`Move ${name} later`}
         >
           →
@@ -227,9 +238,15 @@ export function SpaceEditor({
           <button onClick={() => setEditing(tile.id)} aria-label={`Edit ${name}`}>
             Edit
           </button>
-          <button onClick={() => removeTile(tile)} aria-label={`Remove ${name}`}>
-            ✕
-          </button>
+          {tile.kind === 'profile' ? (
+            <button onClick={() => updateTile(tile.id, (t) => ({ ...t, hidden: true }))} aria-label={`Hide ${name}`}>
+              Hide
+            </button>
+          ) : (
+            <button onClick={() => removeTile(tile)} aria-label={`Remove ${name}`}>
+              ✕
+            </button>
+          )}
         </span>
       </div>
     );
@@ -268,79 +285,11 @@ export function SpaceEditor({
       </div>
       {error !== null && !editedTile && <ErrorNotice error={error} />}
 
-      <div className={styles.fields}>
-        <label>
-          Profile name
-          <input
-            className="input"
-            value={draft.name}
-            maxLength={MAX_SPACE_NAME_LENGTH}
-            onChange={(e) => set({ name: e.target.value })}
-          />
-        </label>
-        <label>
-          Mood
-          <input
-            className="input"
-            value={draft.mood}
-            maxLength={MAX_MOOD_LENGTH}
-            placeholder="Howling"
-            onChange={(e) => set({ mood: e.target.value })}
-          />
-        </label>
-        <div>
-          Address
-          <div className={styles.address}>
-            <span>{window.location.host + spacePath(usernameSlug(username))}</span>
-            <button className="btn" onClick={() => leave(usernamePath)} disabled={saving}>
-              Change username
-            </button>
-          </div>
-        </div>
-        <div className={styles.pictures}>
-          <PicturePicker
-            label="Photo"
-            url={draft.photo}
-            onChange={(photo) => set({ photo })}
-            uploading={uploading}
-            onUploading={setUploading}
-            onError={setError}
-          />
-          <PicturePicker
-            label="Background picture"
-            url={draft.backdrop}
-            onChange={(backdrop) => set({ backdrop })}
-            uploading={uploading}
-            onUploading={setUploading}
-            onError={setError}
-          />
-        </div>
-      </div>
-
-      <div className={styles.colors}>
-        {THEMES.map(({ name, colors }) => (
-          <button
-            key={name}
-            className="btn"
-            style={{ background: colors.tile, color: colors.text, borderColor: colors.bar }}
-            onClick={() => set({ colors })}
-          >
-            {name}
-          </button>
-        ))}
-        {(Object.keys(COLOR_LABELS) as (keyof SpaceColors)[]).map((key) => (
-          <label key={key}>
-            <input
-              type="color"
-              value={draft.colors[key]}
-              onChange={(e) => {
-                const { value } = e.target;
-                setDraft((d) => ({ ...d, colors: { ...d.colors, [key]: value } }));
-              }}
-            />
-            {COLOR_LABELS[key]}
-          </label>
-        ))}
+      <div className={styles.address}>
+        <span className="muted">{window.location.host + spacePath(usernameSlug(username))}</span>
+        <button className="btn" onClick={() => leave(usernamePath)} disabled={saving}>
+          Change username
+        </button>
       </div>
 
       <label className={`notice ${styles.publish}`}>
@@ -356,6 +305,56 @@ export function SpaceEditor({
         </span>
       </label>
 
+      <details className={styles.style}>
+        <summary>
+          Style
+          <span className={styles.swatches} aria-hidden="true">
+            {Object.values(draft.colors).map((color, i) => (
+              <span key={i} style={{ background: color }} />
+            ))}
+          </span>
+        </summary>
+        <div>
+          <h2>Themes</h2>
+          <div className={styles.colors}>
+            {THEMES.map(({ name, colors }) => (
+              <button
+                key={name}
+                className="btn"
+                style={{ background: colors.tile, color: colors.text, borderColor: colors.bar }}
+                onClick={() => set({ colors })}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <h2>Colours</h2>
+          <div className={styles.colors}>
+            {(Object.keys(COLOR_LABELS) as (keyof SpaceColors)[]).map((key) => (
+              <label key={key}>
+                <input
+                  type="color"
+                  value={draft.colors[key]}
+                  onChange={(e) => {
+                    const { value } = e.target;
+                    setDraft((d) => ({ ...d, colors: { ...d.colors, [key]: value } }));
+                  }}
+                />
+                {COLOR_LABELS[key]}
+              </label>
+            ))}
+          </div>
+          <PicturePicker
+            label="Background picture"
+            url={draft.backdrop}
+            onChange={(backdrop) => set({ backdrop })}
+            uploading={uploading}
+            onUploading={setUploading}
+            onError={setError}
+          />
+        </div>
+      </details>
+
       <div className={styles.colors}>
         {(Object.keys(KIND_LABELS) as Tile['kind'][])
           .filter((kind) => !ONLY_ONE.includes(kind) || !draft.tiles.some((t) => t.kind === kind))
@@ -367,6 +366,27 @@ export function SpaceEditor({
         <span className="muted">Drag a tile by its toolbar to move it. Tiles grow to fill their row.</span>
       </div>
 
+      {hiddenProfile && (
+        <div className={styles.tools} data-hidden>
+          <span>Your profile tile is hidden</span>
+          <span className={styles.toolsEnd}>
+            <button onClick={() => setEditing(hiddenProfile.id)} aria-label="Edit Profile">
+              Edit
+            </button>
+            <button
+              onClick={() =>
+                setTiles((tiles) => {
+                  const { hidden: _, ...profile } = hiddenProfile;
+                  return [profile, ...tiles.filter((t) => t.id !== profile.id)];
+                })
+              }
+              aria-label="Show Profile"
+            >
+              Show
+            </button>
+          </span>
+        </div>
+      )}
       <SpaceView {...context} tileTools={tools} tileProps={dropProps} />
 
       {editedTile && (
@@ -375,6 +395,7 @@ export function SpaceEditor({
           tile={editedTile}
           context={context}
           friendsNote={friendsNote}
+          onProfile={set}
           error={error}
           uploading={uploading}
           onChange={(update) => updateTile(editedTile.id, update)}
@@ -469,6 +490,7 @@ function TileDialog({
   tile,
   context,
   friendsNote,
+  onProfile,
   error,
   uploading,
   onChange,
@@ -479,6 +501,8 @@ function TileDialog({
   tile: Tile;
   context: SpaceContext;
   friendsNote: string;
+  /** For what the profile tile shows, which belongs to the space rather than the tile. */
+  onProfile: (change: Partial<Pick<SaveSpaceRequest, 'name' | 'mood' | 'photo'>>) => void;
   error: unknown;
   uploading: boolean;
   onChange: (update: (tile: Tile) => Tile) => void;
@@ -570,12 +594,41 @@ function TileDialog({
           <MarqueeEditor tile={tile} onChange={onChange} colors={context.space.colors} />
         ) : tile.kind === 'links' ? (
           <LinksEditor tile={tile} onChange={onChange} />
+        ) : tile.kind === 'profile' ? (
+          <>
+            <div className={styles.fields}>
+              <label>
+                Profile name
+                <input
+                  className="input"
+                  value={context.space.name}
+                  maxLength={MAX_SPACE_NAME_LENGTH}
+                  onChange={(e) => onProfile({ name: e.target.value })}
+                />
+              </label>
+              <label>
+                Mood
+                <input
+                  className="input"
+                  value={context.space.mood}
+                  maxLength={MAX_MOOD_LENGTH}
+                  placeholder="Howling"
+                  onChange={(e) => onProfile({ mood: e.target.value })}
+                />
+              </label>
+              <PicturePicker
+                label="Photo"
+                url={context.space.photo}
+                onChange={(photo) => onProfile({ photo })}
+                uploading={uploading}
+                onUploading={onUploading}
+                onError={onError}
+              />
+            </div>
+            <p className="muted">If your space is public, these are on its card on the front page too, even if this tile is hidden.</p>
+          </>
         ) : (
-          <p className="muted">
-            {tile.kind === 'profile'
-              ? 'Shows your name, photo and mood, which you set at the top of the page.'
-              : 'Shows the moon as it is tonight. Visitors can howl at it.'}
-          </p>
+          <p className="muted">Shows the moon as it is tonight. Visitors can howl at it.</p>
         )}
       </form>
     </dialog>
