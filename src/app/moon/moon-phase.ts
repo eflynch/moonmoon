@@ -40,3 +40,13 @@ export function moonPhase(now = Date.now()) {
   const index = isMoment ? (nearest % 4) * 2 : Math.floor(angle / 90) * 2 + 1;
   return { name: PHASES[index], angle, isFull: index === 4 };
 }
+
+const CYCLE_MS = 29.530588 * 86_400_000;
+
+/** The first full moon from a time on, good to about an hour. */
+export function nextFullMoon(from: number): number {
+  let time = from + (((180 - moonAngle(from) + 360) % 360) / 360) * CYCLE_MS;
+  // The moon's speed varies, so the average only gets close. Correct for how far off full that is.
+  for (let i = 0; i < 4; i++) time += ((180 - moonAngle(time)) / 360) * CYCLE_MS;
+  return time;
+}

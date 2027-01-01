@@ -74,7 +74,7 @@ export function GuestSpaceEdit() {
       usernamePath={USERNAME_PATH}
       cancelPath={GUEST_HOME}
       privateNote="Only you can see this page."
-      friendsNote="Shows up to eight other public spaces."
+      friendsNote="Shows other people’s public spaces."
       toStored={storedSpace}
       onSave={async (req) => {
         await guestApi.saveMySpace(req);

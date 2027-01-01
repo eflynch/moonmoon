@@ -20,10 +20,22 @@ export interface Song {
   title: string;
 }
 
+export interface WebLink {
+  /** Always http or https. */
+  url: string;
+  title: string;
+}
+
+/** In place of a countdown's date. */
+export const FULL_MOON = 'full-moon';
+
 export interface Tile {
   id: string;
-  /** profile: photo and mood. friends: other people's spaces. image: one picture. music: songs to play. text: whatever `body` says. */
-  kind: 'profile' | 'friends' | 'image' | 'music' | 'text';
+  /**
+   * profile: photo and mood. friends: other people's spaces. image: one picture. music: songs to play. text: whatever
+   * `body` says. countdown: days until `date`. moon: tonight's. marquee: scrolling `text`. links: to other sites.
+   */
+  kind: 'profile' | 'friends' | 'image' | 'music' | 'text' | 'countdown' | 'moon' | 'marquee' | 'links';
   width: TileWidth;
   title: string;
   /** Markdown; only for text tiles. */
@@ -32,6 +44,20 @@ export interface Tile {
   image?: string;
   /** In playing order; only for music tiles. */
   songs?: Song[];
+  /** Usernames, as addresses, of the friends to show; only for friends tiles. Without it they show whoever's first. */
+  friends?: string[];
+  /** "2027-01-31", FULL_MOON or empty; only for countdown tiles. The year means nothing if it's yearly. */
+  date?: string;
+  /** Whether the date comes round every year. */
+  yearly?: boolean;
+  /** Plain text; only for marquee tiles, as are its colours. Without those it has the space's. */
+  text?: string;
+  textColor?: string;
+  fillColor?: string;
+  /** In place of textColor. */
+  rainbow?: boolean;
+  /** Only for links tiles. */
+  links?: WebLink[];
 }
 
 /** What the public site gets. Never add the owner's email here. */
@@ -69,6 +95,11 @@ export const MAX_TILE_TITLE_LENGTH = 80;
 export const MAX_TILES = 30;
 export const MAX_SONGS = 20;
 export const MAX_SONG_TITLE_LENGTH = 100;
+export const MAX_TOP_FRIENDS = 8;
+export const MAX_MARQUEE_LENGTH = 200;
+export const MAX_LINKS = 20;
+export const MAX_LINK_TITLE_LENGTH = 80;
+export const MAX_LINK_LENGTH = 500;
 /** For all of a space's tiles together. */
 export const MAX_SPACE_BODY_LENGTH = 50_000;
 
@@ -82,7 +113,78 @@ const isColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f
 const isImage = (v: unknown): v is string =>
   v === '' || (typeof v === 'string' && /^\/api\/images\/[0-9a-f-]{36}\.(?:jpg|png|gif|webp)$/.test(v));
 
-const TILE_KINDS: Tile['kind'][] = ['profile', 'friends', 'image', 'music', 'text'];
+const TILE_KINDS: Tile['kind'][] = [
+  'profile', 'friends', 'image', 'music', 'text', 'countdown', 'moon', 'marquee', 'links',
+];
+
+const isDate = (v: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+  !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) &&
+  new Date(`${v}T00:00:00Z`).toISOString().startsWith(v);
+
+/** "example.com" -> "https://example.com/"; null for anything that isn't a web address. */
+export function webAddress(input: string): string | null {
+  const text = input.trim();
+  try {
+    // Putting https:// before things like "javascript:" turns them into nonsense that the checks below refuse.
+    const url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+    return url.hostname.includes('.') && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function validateLinks(input: unknown): WebLink[] | string {
+  if (!Array.isArray(input)) return 'Expected a list of links';
+  if (input.length > MAX_LINKS) return `A tile can have at most ${MAX_LINKS} links`;
+  const links: WebLink[] = [];
+  for (const link of input) {
+    const { url, title } = (link ?? {}) as Record<string, unknown>;
+    if (typeof url !== 'string' || typeof title !== 'string') return 'A link is missing its name or address';
+    if (!url.trim() && !title.trim()) continue; // a row nobody filled in
+    const address = webAddress(url);
+    if (!address) return `“${(url.trim() || title.trim()).slice(0, 60)}” needs a web address, like example.com`;
+    if (address.length > MAX_LINK_LENGTH || title.length > MAX_LINK_TITLE_LENGTH) return 'A link is too long';
+    links.push({ url: address, title: title.trim() || address.replace(/^https?:\/\/|\/$/g, '').slice(0, MAX_LINK_TITLE_LENGTH) });
+  }
+  return links;
+}
+
+/** What the newer kinds of tile have of their own, or what's wrong with it. */
+function validateExtras(kind: Tile['kind'], input: Record<string, unknown>): Partial<Tile> | string {
+  const { friends, date, yearly, text, textColor, fillColor, rainbow, links } = input;
+  if (kind === 'friends') {
+    if (friends === undefined) return {};
+    if (!Array.isArray(friends) || !friends.every((f) => typeof f === 'string' && /^[a-z0-9-]{1,100}$/.test(f))) {
+      return 'Expected a list of friends';
+    }
+    const unique = [...new Set(friends as string[])];
+    if (unique.length > MAX_TOP_FRIENDS) return `You can pick at most ${MAX_TOP_FRIENDS} friends`;
+    return unique.length ? { friends: unique } : {};
+  }
+  if (kind === 'countdown') {
+    if (typeof date !== 'string' || (date && date !== FULL_MOON && !isDate(date))) return 'A countdown has a bad date';
+    if (yearly !== true || !date || date === FULL_MOON) return { date, yearly: false };
+    // Public pages shouldn't give away the year someone was born. 2000 had a 29 February.
+    return { date: `2000${date.slice(4)}`, yearly: true };
+  }
+  if (kind === 'marquee') {
+    if (typeof text !== 'string') return 'A marquee is missing its text';
+    if (text.length > MAX_MARQUEE_LENGTH) return 'A marquee’s text is too long';
+    if (![textColor, fillColor].every((c) => c === undefined || isColor(c))) return 'Colours must look like #6699cc';
+    return {
+      text: text.trim(),
+      ...(isColor(textColor) && { textColor }),
+      ...(isColor(fillColor) && { fillColor }),
+      ...(rainbow === true && { rainbow }),
+    };
+  }
+  if (kind === 'links') {
+    const clean = validateLinks(links);
+    return typeof clean === 'string' ? clean : { links: clean };
+  }
+  return {};
+}
 
 function validateTile(input: unknown): Tile | string {
   const { id, kind, width, title, body, image, songs } = (input ?? {}) as Record<string, unknown>;
@@ -111,7 +213,10 @@ function validateTile(input: unknown): Tile | string {
     }
     return { ...tile, songs: cleanSongs };
   }
-  if (kind !== 'image') return tile;
+  if (kind !== 'image') {
+    const extras = validateExtras(tile.kind, input as Record<string, unknown>);
+    return typeof extras === 'string' ? extras : { ...tile, ...extras };
+  }
   if (!isImage(image)) return 'Pictures must be uploaded here';
   return { ...tile, image };
 }

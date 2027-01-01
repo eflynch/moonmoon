@@ -5,7 +5,7 @@ import { onRequestDelete } from '../functions/api/housemates/[email]';
 import type { Env, Handler } from './env';
 import { findGuest, listGuests } from './guests';
 import { inviteStatus } from './invites';
-import { getSpace, listPublicSpaces, saveSpace } from './spaces';
+import { getPublicSpace, getSpace, listPublicSpaces, saveSpace } from './spaces';
 import { setUsername } from './usernames';
 
 const realFetch = global.fetch;
@@ -96,5 +96,14 @@ describe.skipIf(!hasDatabase)('moving out and managing guests', () => {
     expect((await act('hal@x.co', 'unpublish')).status).toBe(200);
     expect(await listPublicSpaces(env.DB)).toEqual([]);
     expect((await findGuest(env.DB, 'hal@x.co'))?.removedAt).toBeNull();
+  });
+
+  it('doesn’t tell visitors about private top friends', async () => {
+    await publish('kim@x.co', 'Kim');
+    const tiles = [{ id: 'f', kind: 'friends', width: 3, title: '', body: '', friends: ['secret', 'kim'] }];
+    const space = { name: 'Hal', mood: '', photo: '', backdrop: '', colors: {}, tiles, isPublic: true };
+    await saveSpace(env.DB, 'hal@x.co', space as unknown as SaveSpaceRequest);
+    expect((await getPublicSpace(env.DB, 'hal'))?.tiles[0].friends).toEqual(['kim']);
+    expect((await getSpace(env.DB, 'hal'))?.tiles[0].friends).toEqual(['secret', 'kim']);
   });
 });

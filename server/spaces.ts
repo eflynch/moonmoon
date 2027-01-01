@@ -139,6 +139,8 @@ export async function getPublicSpace(db: D1Database, slug: string): Promise<Publ
     tiles: tiles.map((t) => ({
       ...t,
       body: publicLinks(t.body, targets),
+      // Visitors shouldn't learn who has a private space.
+      ...(t.friends && { friends: t.friends.filter((slug) => targets.spaces.has(slug)) }),
       ...(t.songs && {
         songs: t.songs.map((s) => ({ ...s, url: s.url.replace(/^\/api\//, `${openPath(slug)}/`) })),
       }),

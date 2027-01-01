@@ -21,6 +21,7 @@ import { ErrorNotice } from '../house/house-layout';
 import { useUploads } from '../uploads';
 import { BodyEditor, useEditorGuards } from '../wiki/body-editor';
 import wiki from '../wiki/wiki.module.css';
+import { CountdownEditor, LinksEditor, MarqueeEditor, TopFriendsEditor } from './extra-tile-editors';
 import { ImageCropper } from './image-cropper';
 import { SongsEditor } from './songs-editor';
 import { SpaceView, spaceStyle, TileView, type SpaceContext } from './space-view';
@@ -38,7 +39,30 @@ const COLOR_LABELS: Record<keyof SpaceColors, string> = {
 };
 
 const WIDTH_LABELS: Record<TileWidth, string> = { 2: '⅓', 3: '½', 4: '⅔', 6: 'Full' };
-const KIND_LABELS: Record<Tile['kind'], string> = { profile: 'Profile', friends: 'Friends', image: 'Image', music: 'Music', text: 'Text' };
+const KIND_LABELS: Record<Tile['kind'], string> = {
+  text: 'Text',
+  image: 'Image',
+  music: 'Music',
+  links: 'Links',
+  marquee: 'Marquee',
+  countdown: 'Countdown',
+  moon: 'Moon',
+  profile: 'Profile',
+  friends: 'Friends',
+};
+/** One of each is enough. */
+const ONLY_ONE: Tile['kind'][] = ['profile', 'friends', 'moon'];
+const NEW_TITLES: Record<Tile['kind'], string> = {
+  text: 'New tile',
+  image: '',
+  music: 'My Music',
+  links: 'My Links',
+  marquee: '',
+  countdown: 'Countdown',
+  moon: 'Tonight’s Moon',
+  profile: '',
+  friends: 'My Friend Space',
+};
 
 /** Decorating a space. What differs between housemates and guests comes in as props. */
 export function SpaceEditor({
@@ -121,16 +145,25 @@ export function SpaceEditor({
 
   const addTile = (kind: Tile['kind']) => {
     const id = crypto.randomUUID();
-    const title = { profile: '', friends: 'My Friend Space', image: '', music: 'My Music', text: 'New tile' }[kind];
-    const tile: Tile = { id, kind, width: kind === 'profile' ? 2 : 3, title, body: '' };
+    const width = { profile: 2, moon: 2, countdown: 2, marquee: 6 }[kind as string] ?? 3;
+    const tile: Tile = { id, kind, width: width as TileWidth, title: NEW_TITLES[kind], body: '' };
     if (kind === 'image') tile.image = '';
     if (kind === 'music') tile.songs = [];
+    if (kind === 'links') tile.links = [{ url: '', title: '' }];
+    if (kind === 'marquee') tile.text = '';
+    if (kind === 'countdown') tile.date = '';
     setTiles((tiles) => [...tiles, tile]);
-    if (kind !== 'profile' && kind !== 'friends') setEditing(id);
+    if (!ONLY_ONE.includes(kind)) setEditing(id);
   };
 
   const removeTile = (tile: Tile) => {
-    const contents = tile.image ? 'picture' : tile.songs?.length ? 'songs' : tile.body.trim() && 'text';
+    const contents = tile.image
+      ? 'picture'
+      : tile.songs?.length
+        ? 'songs'
+        : tile.links?.some((l) => l.url || l.title)
+          ? 'links'
+          : (tile.body.trim() || tile.text?.trim()) && 'text';
     if (contents && !window.confirm(`Remove “${tile.title || 'this tile'}” and its ${contents}?`)) return;
     setTiles((tiles) => tiles.filter((t) => t.id !== tile.id));
   };
@@ -324,8 +357,8 @@ export function SpaceEditor({
       </label>
 
       <div className={styles.colors}>
-        {(['text', 'image', 'music', 'profile', 'friends'] as const)
-          .filter((kind) => (kind !== 'profile' && kind !== 'friends') || !draft.tiles.some((t) => t.kind === kind))
+        {(Object.keys(KIND_LABELS) as Tile['kind'][])
+          .filter((kind) => !ONLY_ONE.includes(kind) || !draft.tiles.some((t) => t.kind === kind))
           .map((kind) => (
             <button key={kind} className="btn" onClick={() => addTile(kind)} disabled={draft.tiles.length >= MAX_TILES}>
               + {KIND_LABELS[kind]} tile
@@ -529,11 +562,19 @@ function TileDialog({
             onUploading={onUploading}
             onError={onError}
           />
+        ) : tile.kind === 'friends' ? (
+          <TopFriendsEditor tile={tile} onChange={onChange} friends={context.friends} note={friendsNote} />
+        ) : tile.kind === 'countdown' ? (
+          <CountdownEditor tile={tile} onChange={onChange} />
+        ) : tile.kind === 'marquee' ? (
+          <MarqueeEditor tile={tile} onChange={onChange} colors={context.space.colors} />
+        ) : tile.kind === 'links' ? (
+          <LinksEditor tile={tile} onChange={onChange} />
         ) : (
           <p className="muted">
             {tile.kind === 'profile'
               ? 'Shows your name, photo and mood, which you set at the top of the page.'
-              : friendsNote}
+              : 'Shows the moon as it is tonight. Visitors can howl at it.'}
           </p>
         )}
       </form>

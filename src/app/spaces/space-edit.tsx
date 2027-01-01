@@ -40,7 +40,7 @@ export function SpaceEdit() {
       usernamePath="/house/username"
       cancelPath={space ? houseSpacePath(space.slug) : '/house/spaces'}
       privateNote="Only housemates can see this page."
-      friendsNote="Shows up to eight other housemates’ spaces. Visitors only see the public ones."
+      friendsNote="Shows other people’s spaces. Visitors only see the public ones."
       onSave={async (req) => {
         const saved = await api.saveMySpace(req);
         await refreshSpaces();

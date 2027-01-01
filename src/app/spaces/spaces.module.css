@@ -143,6 +143,100 @@
 .friends a { display: block; font-weight: bold; }
 .friends img, .friends a > span { width: 100%; margin-top: 4px; aspect-ratio: 1; object-fit: cover; }
 
+.empty { margin: 0; color: var(--muted); }
+/* A scoreboard: glowing digits on black, in a bright version of the owner's highlight colour. */
+.countdown {
+  --glow: color-mix(in srgb, var(--space-highlight) 65%, #ffffff);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 8px 12px;
+  background: radial-gradient(circle at 50% 0, #2b2b3a, #08080d 75%);
+  border: 3px ridge var(--space-bar);
+  color: #e8e8f0;
+  text-align: center;
+}
+.clockFace { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.digits { display: flex; flex-direction: column; gap: 4px; }
+.digits b {
+  min-width: 46px;
+  padding: 4px 6px;
+  background: linear-gradient(#1c1c26 49%, #000000 50%, #14141c 52%);
+  border: 1px solid #3a3a4a;
+  border-radius: 4px;
+  color: var(--glow);
+  font: bold 28px/1.2 'Courier New', Courier, monospace;
+  text-shadow: 0 0 6px var(--glow), 0 0 16px var(--space-highlight);
+}
+.digits small { font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+.digits[data-unit='seconds'] b { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { text-shadow: 0 0 3px var(--glow); } }
+.today, .rainbow {
+  background: linear-gradient(90deg, #ff3b3b, #ff9f1c, #ffe600, #2ee66b, #29b6ff, #b56bff, #ff3b9d, #ff3b3b) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.today { font-size: 34px; line-height: 1.2; animation: bounce 1.6s ease-in-out infinite; }
+.rainbow { animation: rainbow 4s linear infinite; }
+@keyframes rainbow { to { background-position: -200% 0; } }
+@keyframes bounce { 50% { transform: scale(1.12) rotate(-2deg); } }
+.sparkle {
+  position: absolute;
+  left: calc(6% + var(--i) * 12%);
+  bottom: -20px;
+  color: var(--glow);
+  font-size: 16px;
+  animation: rise 3.2s linear infinite;
+  animation-delay: calc(var(--i) * -1.3s);
+}
+@keyframes rise { to { transform: translateY(-170px) rotate(200deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .digits[data-unit='seconds'] b, .today, .rainbow { animation: none; }
+  .sparkle { display: none; }
+}
+/* A bit of night sky whatever the space's colours, as the moon is pale. */
+.moonTonight {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px 8px 14px;
+  background: #1d2433;
+  color: #f1ecdf;
+  text-align: center;
+}
+.moonTonight strong { margin-top: 8px; font-size: 15px; }
+.marquee { overflow: hidden; padding: 6px 0; font-size: 18px; font-weight: bold; color: var(--space-link); }
+/* The padding starts it just out of sight on the right; it ends just out of sight on the left. */
+.marquee > span {
+  display: inline-block;
+  padding-left: 100%;
+  white-space: nowrap;
+  animation: marquee var(--seconds) linear infinite;
+}
+.marquee:hover > span { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .marquee > span { padding: 0 8px; white-space: normal; animation: none; }
+}
+.links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.links a {
+  display: block;
+  padding: 7px 10px;
+  background: var(--space-bar);
+  color: var(--space-bar-text);
+  border: 2px outset var(--space-bar);
+  font-weight: bold;
+  text-align: center;
+  text-decoration: none;
+}
+.links a:hover { text-decoration: underline; }
+.links a:active { border-style: inset; }
+
 .intro {
   display: flex;
   flex-wrap: wrap;
@@ -203,6 +297,10 @@
 .songRows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .songRows li { display: flex; gap: 6px; }
 .songRows input { flex: 1; min-width: 0; }
+.rowName { flex: 1; min-width: 0; align-self: center; overflow-wrap: anywhere; }
+.linkRow { flex-wrap: wrap; }
+.linkRow input { flex-basis: 140px; }
+.check { display: flex; align-items: center; gap: 8px; }
 
 /* Marks housemates, in the corner of their picture. */
 .marked { position: relative; display: block; }

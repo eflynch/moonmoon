@@ -1,8 +1,9 @@
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 
-import { COLOR_KEYS, type PublicSpace, type PublicSpaceSummary, type SpaceColors, type Tile } from '../../shared/spaces';
+import { COLOR_KEYS, MAX_TOP_FRIENDS, type PublicSpace, type PublicSpaceSummary, type SpaceColors, type Tile } from '../../shared/spaces';
 import { expandWikiLinks } from '../../shared/wiki-links';
 import { PlainMarkdown } from '../public/plain-markdown';
+import { Countdown, Links, Marquee, MoonTonight } from './extra-tiles';
 import { HousemateMoon } from './housemate-moon';
 import { MusicPlayer } from './music-player';
 import styles from './spaces.module.css';
@@ -78,8 +79,12 @@ export function TileView({ tile, space, friends, friendPath, wikiLink }: SpaceCo
       ) : (
         <div className={styles.tileBody}>
           {tile.kind === 'profile' && <Profile space={space} />}
-          {tile.kind === 'friends' && <Friends space={space} friends={friends} friendPath={friendPath} />}
+          {tile.kind === 'friends' && <Friends space={space} friends={friends} friendPath={friendPath} top={tile.friends} />}
           {tile.kind === 'music' && <MusicPlayer songs={tile.songs ?? []} />}
+          {tile.kind === 'countdown' && <Countdown tile={tile} />}
+          {tile.kind === 'moon' && <MoonTonight />}
+          {tile.kind === 'marquee' && <Marquee tile={tile} />}
+          {tile.kind === 'links' && <Links links={tile.links ?? []} />}
           {tile.kind === 'text' && (
             <PlainMarkdown source={wikiLink ? expandWikiLinks(tile.body, wikiLink) : tile.body} />
           )}
@@ -130,10 +135,9 @@ function Profile({ space }: { space: ViewedSpace }) {
   );
 }
 
-const TOP = 8;
-
-function Friends({ space, friends, friendPath }: SpaceContext) {
+function Friends({ space, friends, friendPath, top }: SpaceContext & { top?: string[] }) {
   const others = friends.filter((f) => f.slug !== space.slug);
+  const shown = top ? top.flatMap((slug) => others.find((f) => f.slug === slug) ?? []) : others.slice(0, MAX_TOP_FRIENDS);
   return (
     <>
       <p className={styles.friendCount}>
@@ -143,7 +147,7 @@ function Friends({ space, friends, friendPath }: SpaceContext) {
         </b>
       </p>
       <ul className={styles.friends}>
-        {others.slice(0, TOP).map((f) => (
+        {shown.map((f) => (
           <li key={f.slug}>
             <a href={friendPath(f.slug)}>
               {f.name}
